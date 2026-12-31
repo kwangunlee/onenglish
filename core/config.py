@@ -155,7 +155,8 @@ def admin_password() -> str:
 
 
 def allow_signup() -> bool:
-    default = "false" if admin_password() or db_backend() != "sqlite" else "true"
+    # 저장소 종류나 관리자 비밀번호와 상관없이 열어 둡니다. 닫으려면 ALLOW_SIGNUP = false
+    default = "true"
     return _get("ALLOW_SIGNUP", default).lower() in {"true", "1", "yes"}
 
 

@@ -25,9 +25,9 @@ class DeploymentTest(unittest.TestCase):
             self.assertTrue(config.storage_setup_issue(url))
             os.environ["DB_BACKEND"] = "firestore"
             self.assertFalse(config.storage_setup_issue(url))
-            self.assertFalse(config.allow_signup())
-            os.environ["ALLOW_SIGNUP"] = "true"
             self.assertTrue(config.allow_signup())
+            os.environ["ALLOW_SIGNUP"] = "false"
+            self.assertFalse(config.allow_signup())
 
     def test_guest_can_play_only_the_selected_friends_clips(self):
         from student import view
@@ -218,4 +218,4 @@ class StudentTest(unittest.TestCase):
         self.assertEqual(store.profile_by_name("민트")["id"], self.pid)
         self.assertIsNone(store.profile_by_name("없는 별명"))
         with patch.dict(os.environ, ADMIN_PASSWORD="teacher", ALLOW_SIGNUP=""):
-            self.assertFalse(config.allow_signup())
+            self.assertTrue(config.allow_signup())
