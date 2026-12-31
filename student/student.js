@@ -43,7 +43,7 @@ export default function({parentElement,data:d,setTriggerValue}){
   let playback=0, openingMic=false, actor
   const exampleRate=.94
   const fallback=typeof d.clip_fallback==='string'?d.clip_fallback.trim():''
-  const mp3=value=>typeof value==='string'&&value?'data:audio/mpeg;base64,'+value:''
+  const mp3=value=>typeof value==='string'&&value?`data:audio/${value.startsWith('UklG')?'wav':'mpeg'};base64,${value}`:'' // UklG = RIFF
   const lockPlayback=locked=>all('[data-action=play],[data-action=slow],[data-hint]').forEach(b=>b.disabled=locked)
   function cleanupMic(){
     clearInterval(timer)

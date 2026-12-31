@@ -8,12 +8,14 @@
 """
 
 from .base import Direction, Provider, Voice, clean_for_speech  # noqa: F401
+from .gemini_tts import GeminiProvider
 from .google_tts import GoogleProvider
 from .openai_tts import OpenAIProvider
 from .local_tts import LocalProvider
 
 _REGISTRY: dict[str, Provider] = {
     OpenAIProvider.id: OpenAIProvider(),
+    GeminiProvider.id: GeminiProvider(),
     GoogleProvider.id: GoogleProvider(),
     LocalProvider.id: LocalProvider(),
 }

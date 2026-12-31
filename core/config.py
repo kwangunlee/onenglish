@@ -213,6 +213,7 @@ def voice_mode() -> str:
 
 # ── 음성 프로바이더 ──────────────────────────────────────────────
 # openai : 연기 지시를 반영 → 생기 있음, 음색이 미세하게 흔들림
+# gemini : 말투를 짧게 지시  → 음색은 고정, GOOGLE_API_KEY 하나로 사용
 # google : 텍스트와 속도만  → 음색이 일정함, 톤 변화 없음
 # 캐릭터 정의의 "tts_provider" 로 캐릭터마다 따로 지정할 수도 있습니다.
 def ai_provider() -> str:
@@ -242,6 +243,10 @@ def tts_provider() -> str:
 # 지금 쓸 수 있는 목록을 확인하고 여기 값을 바꾸세요.
 def gemini_chat_model() -> str:
     return _get("GEMINI_CHAT_MODEL", "gemini-3.8-flash")
+
+
+def gemini_tts_model() -> str:
+    return _get("GEMINI_TTS_MODEL", "gemini-3.8-flash-lite-tts")
 
 
 def gemini_stt_model() -> str:

@@ -12,6 +12,7 @@
 지금 쓸 수 있는 프로바이더:
   openai  gpt-4o-mini-tts  연기 지시를 반영 → 생기 있음, 음색이 미세하게 흔들림
   local   Kokoro           설치한 PC에서 음성 합성
+  gemini  gemini-3.8 tts   음색은 고정, 말투만 지시 → GOOGLE_API_KEY 하나로 사용
   google  Chirp3-HD 등     텍스트와 속도만 → 음색이 일정함, 톤 변화 없음
 
 성격이 정반대라서 어느 쪽이 낫다고 말하기 어렵습니다. 캐릭터별로 섞어 쓸 수도
@@ -45,6 +46,12 @@ def resolve_provider(character: dict | None = None):
     return provider
 
 
+def provider_label() -> str:
+    """선생님 화면에 보여줄 지금 회화 음성 이름."""
+    return {"local": "이 PC · Kokoro", "openai": "OpenAI", "gemini": "Gemini",
+            "google": "Google Chirp"}.get(config.tts_provider(), "설정 확인")
+
+
 def provider_status() -> list[dict]:
     """설정 확인용. 각 프로바이더가 지금 쓸 수 있는 상태인지."""
     return [
@@ -74,7 +81,7 @@ def synthesize(
     scene: str = "",
     character: dict | None = None,
 ) -> bytes:
-    """읽어줄 mp3 바이트를 반환합니다.
+    """읽어줄 mp3 또는 wav 바이트를 반환합니다.
 
     character 를 넘기면 그 캐릭터에 맞는 프로바이더와 목소리를 알아서 고릅니다.
     voice 를 직접 넘기면 그 값이 우선합니다 (목소리 비교 도구에서 사용)."""
