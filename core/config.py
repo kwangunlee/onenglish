@@ -13,7 +13,7 @@ import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
-APP_VERSION = "2.0.0"
+APP_VERSION = "2.1.0"
 
 # ── 경로 (실행 위치와 무관하게 항상 동일) ─────────────────────────
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -233,8 +233,11 @@ def stt_provider() -> str:
 
 
 def tts_provider() -> str:
-    # A verified optional installation changes speech only. Explicit overrides always win.
-    default = "local" if (BASE_DIR / ".local_voice/ready").is_file() else ai_provider()
+    # Explicit overrides always win. Otherwise the Gemini key used for chat also speaks.
+    if google_api_key():
+        default = "gemini"
+    else:
+        default = "local" if (BASE_DIR / ".local_voice/ready").is_file() else ai_provider()
     return _get("TTS_PROVIDER", default).lower()
 
 

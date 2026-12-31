@@ -18,19 +18,21 @@ import wave
 from array import array
 
 from . import config
-from .clients import AIError, gemini_post, gemini_text, openai_client
+from .clients import AIError, gemini_generate, gemini_text, openai_client
 
 # 아이가 쓸 만한 일상 단어를 미리 알려주면 인식 정확도가 올라갑니다.
 ENGLISH_HINT = (
-    "A young child is chatting about their day: school, friends, playground, "
+    "An elementary school student is chatting about their day: school, friends, playground, "
     "snack, dinner, mom, dad, teacher, puppy, drawing, snow, soccer, game, "
     "sleepy, happy, fun."
 )
 
 _GEMINI_INSTRUCTION = (
     "Write down exactly what the speaker says in this audio, as plain text.\n"
-    "- The speaker is a young child learning English. They may mispronounce "
-    "words or speak quietly.\n"
+    "- The speaker is an elementary school student in Korea learning English. They may "
+    "mispronounce words, pause, speak quietly or mix in Korean.\n"
+    "- Write what they meant to say when a word is only mispronounced. Keep their "
+    "grammar exactly as spoken, including mistakes.\n"
     "- Write only the words spoken. No quotation marks, no speaker labels, "
     "no timestamps, no commentary, no translation.\n"
     "- Keep whatever language they actually used.\n"
@@ -219,11 +221,12 @@ def _speech_only(segments) -> str:
 def _transcribe_gemini(audio_bytes: bytes, filename: str, *, adult: bool = False) -> str:
     payload = {
         "systemInstruction": {"parts": [{"text": _GEMINI_INSTRUCTION.replace(
-            "a young child", "an adult") if adult else _GEMINI_INSTRUCTION}]},
+            "an elementary school student in Korea", "an adult") if adult else _GEMINI_INSTRUCTION}]},
         "contents": [{
             "role": "user",
             "parts": [
-                {"text": "Transcribe the recording." if adult else ENGLISH_HINT},
+                {"text": "Transcribe the recording." if adult else
+                 f"Transcribe the recording. Background only, never write it down: {ENGLISH_HINT}"},
                 {"inline_data": {
                     "mime_type": _mime_for(filename),
                     "data": base64.b64encode(audio_bytes).decode("ascii"),
@@ -232,8 +235,7 @@ def _transcribe_gemini(audio_bytes: bytes, filename: str, *, adult: bool = False
         }],
         "generationConfig": {"temperature": 0.0, "maxOutputTokens": 256},
     }
-    path = f"models/{config.gemini_stt_model()}:generateContent"
-    text = gemini_text(gemini_post(path, payload))
+    text = gemini_text(gemini_generate(config.gemini_stt_model(), payload))
 
     # 가끔 따옴표로 감싸서 옵니다.
     text = text.strip()

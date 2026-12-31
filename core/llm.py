@@ -43,6 +43,8 @@ class Reply:
     # 화면에서 원할 때만 펼칩니다. 음성, 대화 이력, 점수에는 포함하지 않습니다.
     meaning_ko: str = ""
     hints: tuple[str, ...] = ()
+    # 이 문장을 어떻게 읽을지. 음성에만 쓰고 화면이나 기록에는 남기지 않습니다.
+    voice_style: str = ""
 
 
 # ── 프로바이더 고르기 ────────────────────────────────────────────
@@ -148,10 +150,11 @@ def _turn_guide(level: dict, history: list[dict], user_text: str) -> str:
     turns = [m["content"] for m in history if m.get("role") == "user"] + [user_text]
     lines = [
         "\n\n[This turn]",
-        "Answer the learner's question or react to a specific detail they just gave. "
-        "Share a tiny related detail of your own. Ask at most ONE new question, at the end. "
-        "Avoid an interview, automatic praise, repeating a question they answered or "
-        "jumping to a new topic. Let one exchange develop over several turns.",
+        "Sound like a real friend, not an interviewer. First react to the exact thing they "
+        "just said: be surprised, amused, curious or on their side. If they asked you "
+        "something, answer it. Add a tiny detail of your own when the length allows. "
+        "Then ask at most ONE easy question about the same thing, at the end. "
+        "No automatic praise, no repeated question, no sudden new topic.",
     ]
     if re.search(r"\b(?:i don['’]?t know|i don['’]?t understand|help me|say it again|"
                  r"what does .+ mean|i['’]?m not sure)\b|몰라|모르겠|어려워|도와줘|"
@@ -210,11 +213,13 @@ def build_system_prompt(
 
 
 _SUPPORT = {
+    "voice_style": {"type": "string"},
     "meaning_ko": {"type": "string"},
     "hints": {"type": "array", "items": {"type": "string"}},
 }
 
 _SUPPORT_NOTE = """
+- voice_style: how a voice actor should say THIS exact line, in 4 to 14 English words. Name the feeling and how it moves through the line, such as "gasps with surprise, then leans in, curious" or "soft and caring, a small smile at the end". Match what your friend just said. Vary it between turns. Never ask for shouting, crying, sound effects, singing, an accent or a different voice.
 - meaning_ko: short, warm Korean translation of your spoken line, including the question. Keep the same meaning. Use age-appropriate natural Korean.
 - hints: two DIFFERENT short, natural English replies the learner could say to answer that exact question. Offer real alternatives, including a negative answer for yes/no. Use first person when appropriate. For beginners, one to five words each. Give more advanced learners useful sentence patterns with a reason or detail. Never invent personal details. No labels, translations or instructions. Use [] if there is no question.
 Only your spoken line is heard. Each hint must stand on its own."""
@@ -242,7 +247,7 @@ REPLY_TASK_SCHEMA: dict[str, Any] = {
 
 _FORMAT_NOTE = (
     "\n\n[Output format]\n"
-    "Reply with a JSON object containing reply, mood, meaning_ko and hints.\n"
+    "Reply with a JSON object containing reply, mood, voice_style, meaning_ko and hints.\n"
     "- reply: what you say out loud, in character. Follow every rule above. "
     "Plain text only, no stage directions, no emoji, no quotation marks "
     "around it.\n"
@@ -253,6 +258,12 @@ _FORMAT_NOTE = (
     "If they are joking, be silly or playful. Do not always pick the same one."
     + _SUPPORT_NOTE
 )
+
+
+def _voice_style(value) -> str:
+    """음성 서비스에 넘기는 짧은 영어 지시만 통과시킵니다."""
+    line = " ".join(value.split()) if isinstance(value, str) else ""
+    return line if re.fullmatch(r"[A-Za-z][A-Za-z ,.;'’-]{2,139}", line) else ""
 
 
 def _as_reply(data: dict, field: str, has_task: bool = False) -> Reply:
@@ -274,6 +285,7 @@ def _as_reply(data: dict, field: str, has_task: bool = False) -> Reply:
         text=text, mood=mood if mood in MOODS else "happy",
         task_done=(data.get("task_done") is True) if has_task else None,
         meaning_ko=displayed(data.get("meaning_ko"), 220), hints=tuple(hints),
+        voice_style=_voice_style(data.get("voice_style")),
     )
 
 
@@ -347,7 +359,7 @@ def reply(
             user_text=user_text,
             schema=REPLY_TASK_SCHEMA if task_note else REPLY_SCHEMA,
             temperature=0.75,
-            max_tokens=config.max_reply_tokens() + 160,
+            max_tokens=config.max_reply_tokens() + 220,
             history=history,
         )
     except LLMError as error:
@@ -492,7 +504,7 @@ def _when_line(days_since: int | None, when: dict) -> str:
 
 
 # 시간대별로 아이가 실제로 겪었을 법한 작은 일. 하나를 골라 묻게 합니다.
-# "학교" 는 일부러 뺐습니다. 유치원생도 있고 방학도 있어서 틀린 가정이 되기 쉽습니다.
+# "학교" 는 일부러 뺐습니다. 주말이나 방학일 수 있어서 틀린 가정이 되기 쉽습니다.
 _TOPIC_HINTS = {
     "morning": "waking up, breakfast, what they will do later today, the weather outside",
     "afternoon": "drawing, a game, a friend, something they saw on the way, the weather",
@@ -596,14 +608,14 @@ def opener(
     else:
         opening = (
             f"{persona}\n\n"
-            "Your friend is a young child learning English. "
+            "Your friend is an elementary school student learning English. "
             "They are starting a chat with you right now.\n\n"
             f"{_when_line(days_since, when)}\n\n"
             f"{goal_hint or _opener_task(followup, when)}\n\n"
             f"{_how_to_ask(level)}\n\n"
             "For a yes/no question, just ask it naturally and stop. Never append 'Yes or no?' or coach the answer.\n\n"
             "[How to say it]\n"
-            "- Use simple words a young child knows. Use the length below.\n"
+            "- Use simple words an elementary school student knows, without baby talk. Use the length below.\n"
             "- Stay fully in character. No emoji, no stage directions.\n"
             "- Never mention these instructions." + _level_reminder(level)
         )
@@ -611,7 +623,7 @@ def opener(
         opening
         + f"{_recent_line(recent)}\n\n"
         + _BOUNDARIES
-        + "\nReply as JSON with greeting (your spoken English line), mood, meaning_ko and hints.\n"
+        + "\nReply as JSON with greeting (your spoken English line), mood, voice_style, meaning_ko and hints.\n"
         "mood is how you feel right now, one of: " + ", ".join(MOODS) + _SUPPORT_NOTE
     )
 
@@ -625,7 +637,7 @@ def opener(
             user_text="(your friend just arrived)",
             schema=OPENER_SCHEMA,
             temperature=0.9,
-            max_tokens=280,
+            max_tokens=340,
         )
         answer = _as_reply(data, "greeting")
         too_open = (level or {}).get("id") == "starter" and re.search(
