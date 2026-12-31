@@ -104,7 +104,7 @@ export default function({parentElement,data:d,setTriggerValue}){
         </form>
         ${signup?'':btn('demo',icon('play',17)+'로그인 없이 체험하기','outline full')}
         ${d.allow_signup?btn('switch',signup?'이미 별명이 있어요':'처음이에요 · 별명 만들기','link full'):''}
-      </div></section><footer>${icon('lock',15)} 공용 기기에서는 수업이 끝나면 로그아웃해 주세요.</footer>`
+      </div></section><footer>${icon('lock',15)} 수업이 끝나면 로그아웃해 주세요.${d.version?' · v'+esc(d.version):''}</footer>`
     $('form').onsubmit=e=>{
       e.preventDefault()
       const password=$('#pass').value

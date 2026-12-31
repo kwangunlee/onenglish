@@ -211,6 +211,14 @@ def gate() -> bool:
     with st.container(key="admin_login"):
         brand()
         st.title("선생님 로그인")
+        if config.db_backend() == "firestore":
+            # Only check the counters document once per process, never the roster.
+            try:
+                store.init_db()
+            except Exception:
+                st.warning("공부방 기록 저장소에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.")
+                return False
+            st.caption(f"클라우드 기록 저장소 연결 확인 · v{config.APP_VERSION}")
         if not required:
             logout()
             st.error("관리자 비밀번호를 먼저 설정해 주세요. 이 컴퓨터에서는 setup_teacher.bat을 실행하거나 "
@@ -918,6 +926,9 @@ def main() -> None:
     style()
     if not gate():
         return
+    if config.storage_setup_issue(st.context.url):
+        st.error("공부방 저장소를 확인해 주세요. Streamlit Secrets에서 DB_BACKEND와 기존 연결 설정을 확인하세요.")
+        return
     navigation()
     try:
         store.init_db()
@@ -948,7 +959,7 @@ def main() -> None:
     storage = {"sqlite": "SQLite", "firestore": "Firestore", "postgres": "PostgreSQL",
                "cloudsql": "Cloud SQL"}[config.db_backend()]
     voice_label = {"local": "이 PC · Kokoro", "openai": "OpenAI", "google": "Google"}.get(config.tts_provider(), "설정 확인")
-    st.caption(f"학생에게 기기를 넘기기 전에 잠그기를 눌러 주세요. 15분간 사용하지 않으면 자동으로 잠겨요.  ·  저장소 {storage}  ·  회화 음성 {voice_label}")
+    st.caption(f"학생에게 기기를 넘기기 전에 잠그기를 눌러 주세요. 15분간 사용하지 않으면 자동으로 잠겨요.  ·  저장소 {storage}  ·  회화 음성 {voice_label}  ·  v{config.APP_VERSION}")
 
 
 if __name__ == "__main__":

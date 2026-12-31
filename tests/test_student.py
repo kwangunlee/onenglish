@@ -13,6 +13,34 @@ from student import lesson
 from tools.setup_teacher import create_settings
 
 
+class DeploymentTest(unittest.TestCase):
+    def test_cloud_does_not_fall_back_to_sqlite(self):
+        url = "https://school.streamlit.app/"
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertFalse(config.storage_setup_issue("http://localhost:8501/"))
+            self.assertTrue(config.storage_setup_issue(url))
+            os.environ["FIRESTORE_PROJECT"] = "sample"
+            self.assertTrue(config.storage_setup_issue(None))
+            os.environ["DB_BACKEND"] = "firestor"
+            self.assertTrue(config.storage_setup_issue(url))
+            os.environ["DB_BACKEND"] = "firestore"
+            self.assertFalse(config.storage_setup_issue(url))
+            self.assertFalse(config.allow_signup())
+            os.environ["ALLOW_SIGNUP"] = "true"
+            self.assertTrue(config.allow_signup())
+
+    def test_guest_can_play_only_the_selected_friends_clips(self):
+        from student import view
+        data = dict(demo=True, rows=[1], friend={"id": "luna"})
+        with patch.object(view, "_component"), patch.object(view.st, "markdown"):
+            view.mount(data)
+        self.assertEqual(len(data["practice_clips"]), 9)
+        for name, clip in data["practice_clips"].items():
+            self.assertTrue(name.startswith("luna-"))
+            self.assertTrue(clip.startswith("data:audio/mpeg;base64,"))
+            self.assertGreater(len(base64.b64decode(clip.split(",")[1], validate=True)), 1024)
+
+
 class StudentTest(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()

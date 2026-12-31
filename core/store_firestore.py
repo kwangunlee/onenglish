@@ -230,7 +230,8 @@ def create_profile(name: str, level: str = "kids", password: str = "") -> dict:
         new_id = int(counters.get("next_profile_id", 1))
         transaction.set(counter_ref, {"next_profile_id": new_id + 1}, merge=True)
         transaction.set(name_ref, {"profile_id": new_id, "name": name})
-        transaction.set(_profile_ref(new_id), {
+        # A restored or stale counter must never overwrite an existing student.
+        transaction.create(_profile_ref(new_id), {
             "name": name, "level": level, "created_at": created_at,
             "last_seen_at": None, "password_hash": password_hash,
         })
@@ -783,7 +784,7 @@ def create_class(name: str, level: str, memo: str = "") -> dict:
         counters = counter_ref.get(transaction=transaction).to_dict() or {}
         new_id = int(counters.get("next_class_id", 1))
         transaction.set(counter_ref, {"next_class_id": new_id + 1}, merge=True)
-        transaction.set(_class_ref(new_id), {
+        transaction.create(_class_ref(new_id), {
             "name": name, "level": level, "memo": (memo or "").strip() or None,
             "created_at": _store().now(),
         })
@@ -875,7 +876,7 @@ def create_goal(**fields) -> dict:
         counters = counter_ref.get(transaction=transaction).to_dict() or {}
         new_id = int(counters.get("next_goal_id", 1))
         transaction.set(counter_ref, {"next_goal_id": new_id + 1}, merge=True)
-        transaction.set(_goal_ref(new_id), {**g, "created_at": _store().now()})
+        transaction.create(_goal_ref(new_id), {**g, "created_at": _store().now()})
         return new_id
 
     return get_goal(_create(db.transaction()))

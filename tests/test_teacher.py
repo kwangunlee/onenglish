@@ -42,6 +42,20 @@ class TeacherTest(unittest.TestCase):
         self.assertTrue(ui.session_state["admin_ok"])
         return ui
 
+    def test_cloud_gate_checks_connection_without_reading_students(self):
+        with patch.dict(os.environ, DB_BACKEND="firestore"), \
+                patch.object(store, "init_db") as connect, patch.object(store, "list_profiles") as roster:
+            ui = self.ui()
+            connect.assert_called_once()
+            self.assertTrue(any("저장소 연결 확인" in c.value for c in ui.caption))
+            self.assertTrue(ui.text_input)
+            connect.side_effect = RuntimeError("private details")
+            ui = self.ui()
+            self.assertFalse(ui.text_input)
+            self.assertTrue(ui.warning)
+            self.assertNotIn("private details", ui.warning[0].value)
+            roster.assert_not_called()
+
     def test_korean_midnight_and_only_student_answers(self):
         profile = store.create_profile("A", "kids", "test")
         pid = profile["id"]

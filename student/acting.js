@@ -55,4 +55,3 @@ function performanceMixer(){
   }
   return {select,reset,update}
 }
-

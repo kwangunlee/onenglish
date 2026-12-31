@@ -112,4 +112,3 @@ assert.equal(sim.lessonContext({previous:'Yes!',prompt:'Do you like puppies?'}).
 assert.equal(sim.lessonContext({previous:'I love music.',line:'What food do you like?'}).topic,'music')
 assert.equal(sim.lessonContext({line:'Ready to start?'}).topic,undefined)
 console.log(seen.size+' distinct, reachable performances; 25 contexts and both directions passed')
-

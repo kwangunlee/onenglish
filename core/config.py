@@ -11,6 +11,9 @@
 
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
+
+APP_VERSION = "2.0.0"
 
 # ── 경로 (실행 위치와 무관하게 항상 동일) ─────────────────────────
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -106,6 +109,20 @@ def db_backend() -> str:
     return "sqlite"
 
 
+def storage_setup_issue(url: str | None) -> bool:
+    """Prevent accidental use of a temporary SQLite file on Community Cloud."""
+    chosen = _get("DB_BACKEND").lower()
+    if chosen and chosen not in DB_BACKENDS:
+        return True
+    if db_backend() != "sqlite":
+        return False
+    # The URL is only a deployment hint. It never selects a database or grants access.
+    host = (urlsplit(url or "").hostname or "").rstrip(".")
+    if host.endswith((".streamlit.app", ".streamlitapp.com")):
+        return True
+    return not chosen and bool(firestore_project() or _get("FIRESTORE_DATABASE"))
+
+
 def db_user() -> str:
     return _get("DB_USER", "onenglish")
 
@@ -138,7 +155,7 @@ def admin_password() -> str:
 
 
 def allow_signup() -> bool:
-    default = "false" if admin_password() else "true"
+    default = "false" if admin_password() or db_backend() != "sqlite" else "true"
     return _get("ALLOW_SIGNUP", default).lower() in {"true", "1", "yes"}
 
 

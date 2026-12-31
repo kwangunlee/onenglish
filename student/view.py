@@ -53,10 +53,11 @@ def mount(data):
     # Surface the active speech mode for browser diagnostics, never credentials.
     data["local_voice"] = config.tts_provider() == "local"
     if data.get("demo") and data.get("rows"):
-        # Replacing a recording invalidates that clip in the browser cache.
+        # Streamlit static serving can send MP3s as text/plain with nosniff.
+        # Include only the selected friend's short, pre-recorded lesson.
         prefix = data["friend"]["id"] + "-"
         data["practice_clips"] = {
-            path.stem: f"./app/static/practice/{path.name}?v={path.stat().st_mtime_ns}"
+            path.stem: "data:audio/mpeg;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
             for path in (ROOT.parent / "static/practice").glob("*.mp3")
             if path.name.startswith(prefix)
         }

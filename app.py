@@ -389,7 +389,7 @@ def student_screen(error):
     data = dict(screen=state.screen, page=state.page_token, demo=demo, error=error,
                 name=profile["name"] if profile else "", signed=bool(profile))
     if state.screen == "profiles":
-        data.update(allow_signup=config.allow_signup(), signup=state.get("signup", False),
+        data.update(version=config.APP_VERSION, allow_signup=config.allow_signup(), signup=state.get("signup", False),
                     entry=state.get("entry_name", ""))
     elif state.screen == "characters":
         data.update(lesson.dashboard(None if demo else profile))
@@ -422,6 +422,9 @@ def main():
     state.setdefault("page_token", secrets.token_hex(10))
     if config.app_password() and not state.get("authed"):
         auth_form("OnEnglish · 공부방 입장", "app_gate")
+        return
+    if config.storage_setup_issue(st.context.url):
+        st.error("공부방 저장소 설정을 확인해 주세요. 기록이 다른 곳에 저장되지 않도록 입장을 멈췄어요.")
         return
     # A guest preview must also work without credentials or an accessible class DB.
     event = state.pop("pending", None)
