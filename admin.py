@@ -37,7 +37,7 @@ if __name__ == "__main__":
     st.set_page_config(page_title="OnEnglish 선생님", page_icon=str(BULB), layout="wide")
     _bridge_secrets()
 
-from core import config, goals, packs, store  # noqa: E402
+from core import config, goals, packs, store, tts  # noqa: E402
 
 from teacher_insights import TEMPLATES, classroom, local_time  # noqa: E402
 
@@ -49,7 +49,7 @@ KIND_LABEL = {
 
 LOCK_AFTER = 15 * 60
 NAV = {"today": "수업 현황", "students": "학생 관리", "classes": "반 관리",
-       "goals": "학습 목표", "trails": "단어 게임"}
+       "goals": "학습 목표", "trails": "단어 게임", "voices": "목소리 비교"}
 
 
 def short_time(value: str | None) -> str:
@@ -942,6 +942,9 @@ def main() -> None:
     if selected == "trails":
         from trail_ui import leaderboard
         leaderboard(profiles, classes)
+    elif selected == "voices":
+        import voice_compare
+        voice_compare.page()
     elif selected == "classes":
         classes_page(profiles, classes)
     elif selected == "goals":
@@ -958,8 +961,7 @@ def main() -> None:
     st.divider()
     storage = {"sqlite": "SQLite", "firestore": "Firestore", "postgres": "PostgreSQL",
                "cloudsql": "Cloud SQL"}[config.db_backend()]
-    voice_label = {"local": "이 PC · Kokoro", "openai": "OpenAI", "google": "Google"}.get(config.tts_provider(), "설정 확인")
-    st.caption(f"학생에게 기기를 넘기기 전에 잠그기를 눌러 주세요. 15분간 사용하지 않으면 자동으로 잠겨요.  ·  저장소 {storage}  ·  회화 음성 {voice_label}  ·  v{config.APP_VERSION}")
+    st.caption(f"학생에게 기기를 넘기기 전에 잠그기를 눌러 주세요. 15분간 사용하지 않으면 자동으로 잠겨요.  ·  저장소 {storage}  ·  회화 음성 {tts.provider_label()}  ·  v{config.APP_VERSION}")
 
 
 if __name__ == "__main__":

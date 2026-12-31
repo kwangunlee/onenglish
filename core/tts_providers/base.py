@@ -41,6 +41,7 @@ class Direction:
 
     프로바이더마다 소화할 수 있는 정도가 다릅니다.
       - OpenAI gpt-4o-mini-tts : 전부 활용 (연기 지시문으로 변환)
+      - Gemini TTS             : 말투와 기분을 짧은 지시로 활용
       - Google Chirp3-HD       : rate 만 활용 (연기 지시를 받지 않는 모델)
     받지 못하는 항목은 각 프로바이더가 알아서 무시합니다.
     """
@@ -48,6 +49,7 @@ class Direction:
     mood: str = ""          # 그 순간의 감정
     scene: str = ""         # 아이가 방금 한 말
     rate: float = 1.0       # 말하는 속도
+    mode: str = ""          # VOICE_MODE 대신 쓸 값. 비우면 설정을 따름
 
 
 @dataclass
@@ -89,7 +91,7 @@ class Provider:
         return (character.get(self.voice_field) or "").strip()
 
     def synthesize(self, text: str, voice: str, direction: Direction) -> bytes:
-        """mp3 바이트를 반환합니다."""
+        """mp3 또는 wav 바이트를 반환합니다."""
         raise NotImplementedError
 
     def list_voices(self) -> list[Voice]:

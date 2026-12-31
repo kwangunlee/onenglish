@@ -99,7 +99,7 @@ class OpenAIProvider(Provider):
         지시문이 매 호출마다 달라질수록 연기는 살아나지만 음색이 흔들립니다.
         변동성이 큰 순서: 아이가 한 말(매번 다름) > 기분(8종) > 속도(거의 고정).
         """
-        mode = config.voice_mode()
+        mode = direction.mode or config.voice_mode()
         parts = [direction.instruction.strip()]
         if mode == "expressive":
             parts.append(scene_direction(direction.scene))
@@ -133,7 +133,7 @@ class OpenAIProvider(Provider):
 
         from . import record_call
         record_call(provider=self.id, model=model, voice=kwargs["voice"],
-                    mode=config.voice_mode(),
+                    mode=direction.mode or config.voice_mode(),
                     used_instructions=bool(instructions),
                     instructions=instructions)
 
