@@ -9,6 +9,7 @@
       "color": "#7F77DD",
       "color_soft": "#EEEDFE",
       "voice": "shimmer",
+      "voice_local": "af_sarah",
       "voice_google": "en-US-Chirp3-HD-Leda",
       "voice_instruction": "Speak warmly and clearly to an adult peer, with natural pacing.",
       "greeting": "Hi, I'm Luna. Do you prefer tea or coffee?",

@@ -22,6 +22,7 @@ OpenAI 를 실제로 호출하므로 아주 소액의 비용이 발생합니다.
 """
 
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
@@ -31,8 +32,6 @@ sys.path.insert(0, str(ROOT))
 
 # .streamlit/secrets.toml 에서 키를 읽어옵니다 (앱과 같은 설정을 씁니다).
 def _load_key_from_secrets() -> None:
-    if os.environ.get("OPENAI_API_KEY"):
-        return
     path = ROOT / ".streamlit" / "secrets.toml"
     if not path.exists():
         return
@@ -41,7 +40,10 @@ def _load_key_from_secrets() -> None:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
     except Exception:
         return
-    for key in ("OPENAI_API_KEY", "TTS_MODEL"):
+    if isinstance(data.get("gcp_service_account"), dict):
+        os.environ.setdefault("GCP_SERVICE_ACCOUNT_JSON", json.dumps(data["gcp_service_account"]))
+    for key in ("OPENAI_API_KEY", "TTS_MODEL", "TTS_PROVIDER", "AI_PROVIDER",
+                "GCP_SERVICE_ACCOUNT_JSON", "GOOGLE_TTS_QUOTA_PROJECT"):
         value = data.get(key)
         if value:
             os.environ.setdefault(key, str(value))
@@ -115,7 +117,7 @@ def main() -> int:
     parser.add_argument("--voices", help="비교할 목소리들, 쉼표로 구분")
     parser.add_argument("--list", action="store_true", help="목소리 목록 보기")
     parser.add_argument(
-        "--provider", choices=["openai", "google"],
+        "--provider", choices=["openai", "google", "local"],
         help="음성 프로바이더 (기본: secrets.toml 의 TTS_PROVIDER)",
     )
     parser.add_argument(
@@ -128,6 +130,11 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    if args.provider:
+        os.environ["TTS_PROVIDER"] = args.provider
+    if args.list and config.tts_provider() == "local":
+        print("Kokoro 기기 음성", ", ".join(v.name for v in tts.resolve_provider().list_voices()))
+        return 0
     if args.list:
         print("\n쓸 수 있는 목소리:")
         for v in ALL_VOICES:
@@ -136,9 +143,6 @@ def main() -> int:
         print("  " + " > ".join(EXPRESSIVE))
         print("\n활발한 캐릭터에 echo, ash, onyx 는 권하지 않습니다.\n")
         return 0
-
-    if args.provider:
-        os.environ["TTS_PROVIDER"] = args.provider
 
     if args.google_voices:
         from core.tts_providers.google_tts import GoogleProvider
@@ -168,13 +172,15 @@ def main() -> int:
             return 1
 
     OUT.mkdir(exist_ok=True)
-    detail = (config.tts_model() if provider.id == "openai" else "Chirp3-HD 등")
+    detail = {"openai": config.tts_model(), "google": "Chirp3-HD 등", "local": "Kokoro v1.0"}[provider.id]
     print(f"\n프로바이더: {provider.name} ({detail})")
     print(f"연기 지시 반영: {'예' if provider.supports_direction else '아니오'}")
     print(f"저장 위치: {OUT}\n")
 
     made = 0
 
+    if args.drift and provider.id != "openai":
+        parser.error("VOICE_MODE 비교는 OpenAI 음성에서만 가능합니다.")
     if args.drift:
         # 같은 캐릭터가 연속으로 말하는 상황을 모드별로 생성합니다.
         # 한 모드 안에서 1~4번 파일을 이어서 들어보고, 같은 사람 목소리로
@@ -203,7 +209,7 @@ def main() -> int:
         mood, child_line, line = SCENES[0]
         print(f"[{character['name']}] 목소리 비교 — \"{line}\"\n")
         for voice in voices:
-            if voice not in ALL_VOICES:
+            if voice not in {v.name for v in provider.list_voices()}:
                 print(f"    건너뜀: '{voice}' 는 없는 목소리입니다")
                 continue
             if synth(character, voice, mood, child_line, line,
@@ -222,7 +228,7 @@ def main() -> int:
 
     print(f"\n{made}개 생성 완료. voice_samples 폴더를 열어 들어보세요.")
     print("마음에 드는 목소리를 찾으면 data/packs/kids/characters.json 의")
-    print('해당 캐릭터 "voice" 값을 바꾸고 앱을 다시 실행하면 됩니다.\n')
+    print(f'해당 캐릭터 "{provider.voice_field}" 값을 바꾸고 앱을 다시 실행하면 됩니다.\n')
     return 0
 
 

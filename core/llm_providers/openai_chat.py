@@ -94,7 +94,9 @@ class OpenAIChatProvider(Provider):
                 messages, max_tokens=max_tokens, temperature=temperature,
                 response_format=response_format,
             )
-        except AIError:
+        except AIError as exc:
+            if not any(term in str(exc).lower() for term in ("response_format", "json_schema", "schema")):
+                raise
             # 구조화 출력을 못 받는 모델이면 그냥 JSON 모드로.
             response = self._create(
                 messages, max_tokens=max_tokens, temperature=temperature,

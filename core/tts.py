@@ -7,10 +7,11 @@
 프로바이더 선택 순서:
   1. 캐릭터 정의의 "tts_provider"   (캐릭터마다 다르게 쓸 수 있음)
   2. 설정의 TTS_PROVIDER
-  3. 기본값 (openai)
+  3. 이 PC에서 설치를 확인한 Kokoro 또는 AI_PROVIDER 기본값
 
 지금 쓸 수 있는 프로바이더:
   openai  gpt-4o-mini-tts  연기 지시를 반영 → 생기 있음, 음색이 미세하게 흔들림
+  local   Kokoro           설치한 PC에서 음성 합성
   google  Chirp3-HD 등     텍스트와 속도만 → 음색이 일정함, 톤 변화 없음
 
 성격이 정반대라서 어느 쪽이 낫다고 말하기 어렵습니다. 캐릭터별로 섞어 쓸 수도

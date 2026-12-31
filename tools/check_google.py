@@ -11,6 +11,7 @@ Google 연결 확인.
 """
 
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
@@ -30,7 +31,9 @@ def _load_secrets() -> None:
     except Exception:
         return
     for key, value in data.items():
-        if value is not None and str(value).strip():
+        if key == "gcp_service_account" and isinstance(value, dict):
+            os.environ["GCP_SERVICE_ACCOUNT_JSON"] = json.dumps(value)
+        elif isinstance(value, str) and value.strip():
             os.environ.setdefault(key, str(value).strip())
 
 
@@ -152,10 +155,9 @@ def main() -> int:
     args = parser.parse_args()
 
     key = config.google_api_key()
-    if not key:
+    if not key and (not args.tts or args.models or args.chat or args.stt):
         print(config.MISSING_GOOGLE_KEY_MESSAGE)
         return 1
-    print(f"\n  Google API 키: {key[:8]}...{key[-4:]}")
 
     if args.models:
         return show_models()

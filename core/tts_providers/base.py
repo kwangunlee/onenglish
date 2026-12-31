@@ -69,6 +69,13 @@ class Provider:
     # 이 프로바이더의 목소리를 캐릭터 정의에서 찾을 때 쓸 필드 이름
     voice_field: str = "voice"
 
+    def cache_version(self) -> int:
+        """Invalidate previously synthesized examples after a voice profile change."""
+        return 0
+
+    def prepare(self) -> None:
+        """Optional local warm-up. No network requests or speech generation."""
+
     def is_available(self) -> bool:
         """키가 설정되어 있는지 등, 지금 쓸 수 있는 상태인지."""
         raise NotImplementedError

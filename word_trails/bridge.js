@@ -1,5 +1,7 @@
 "use strict";
-let trails, playerScope, gameSession, parentOrigin, pendingResult = null;
+
+let trails, plans, gameSession, parentOrigin, pendingResult = null;
+let stamps = [], review = [], demo = false;
 
 function send(type, fields = {}) {
   window.parent.postMessage({isStreamlitMessage:true, type:"streamlit:"+type, ...fields}, parentOrigin || "*");
@@ -17,15 +19,20 @@ function connectGame() {
     parentOrigin = event.origin;
     const args = event.data.args;
     stamps = args.stamps;
-    if (!trails) {
+    review = args.review;
+    demo = Boolean(args.demo);
+    plans = args.plans;
+    if (args.session !== gameSession) {
       trails = args.courses;
-      playerScope = args.profile;
       gameSession = args.session;
-      openTrail(0);
+      pendingResult = null;
+      rounds.clear();
+      const next = trails.findIndex((_, i) => !stamps.includes(i));
+      openTrail(next < 0 ? 0 : next);
     } else if (pendingResult && args.saved === pendingResult.round) {
       pendingResult = null;
-      renderNavigation();
-      renderPhase();
+      updateStamps();
+      showSaveState();
     }
   });
   send("componentReady", {apiVersion:1});

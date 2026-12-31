@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="@@BULB@@">
+<title>OnEnglish · 공부방 체험</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff9f0;color:#422638;font-family:"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+button{font:inherit;font-weight:700;border:0;cursor:pointer;padding:13px 18px;border-radius:15px;background:#ffe5ea;color:#98264a}
+button:hover{box-shadow:0 0 0 3px #df7294}button:focus-visible{outline:3px solid orange}
+[hidden]{display:none!important}
+#bar{display:flex;justify-content:space-between;align-items:center;max-width:1060px;padding:16px 24px;margin:auto}
+#bar strong{color:#ba315d}
+iframe{display:block;width:min(100%,1060px);height:calc(100dvh - 90px);padding:0 14px;border:none;margin:0 auto}
+iframe.story{width:100%;height:100dvh;padding:0;background:#171730}
+#slides{max-width:1100px;margin:auto;padding:0 24px 24px}
+#slides h1{font-size:clamp(22px,3vw,32px);margin:24px auto 6px;letter-spacing:-.05em}
+#slides p{margin:0;color:#674356;line-height:1.65}
+#slides section{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#slides button[aria-pressed=true]{background:#ba315d;color:white}
+#slides img{margin-top:18px;border-radius:20px;border:1px solid #efd4cd;width:100%;display:block}
+#slides a{color:#962147;font-weight:700}#slides small{display:block;margin-top:16px;color:#735561}
+#slides button{font-size:14px}
+</style>
+</head>
+<body>
+<div id="bar" hidden><button onclick="home()">← 처음으로</button><strong>OnEnglish · 체험</strong></div>
+<div id="slides" hidden><section></section><h1></h1><p></p><small>가상 학생과 예시 대화로 촬영한 화면입니다. 이 PC에서 공부방 프로그램이 실행 중이면 <a href="http://localhost:8501/" target="_blank" rel="noopener">AI 수업 열기</a>를 누르세요. 꺼져 있으면 탐색기에서 run.bat을 더블클릭해 주세요.</small><img></div>
+<div id="slot"></div>
+<iframe title="단어 탐험" hidden></iframe>
+<script>
+const clips=@@CLIPS@@, voices=@@VOICES@@, pages=@@PAGES@@
+const guests=@@GUESTS@@, scenes=@@SCENES@@
+window.gameAudio=path=>voices[path]
+window.courseData=()=>@@COURSES@@
+const doc=@@GAME@@
+const storyDoc=@@STORY@@, media=@@MEDIA@@
+const endings=new Set()
+window.storyAsset=path=>media[path]
+window.storyEndings=()=>[...endings]
+@@STUDENT@@
+const host=document.getElementById('slot').attachShadow({mode:'open'})
+const style=document.createElement('style')
+style.textContent=@@STYLE@@+'#cover .login button{margin:14px 0 0}#cover .login p{margin:12px 0 23px}#cover .login h1{font-size:clamp(27px,3.2vw,38px)}' 
+host.append(style)
+const main=document.createElement('main')
+main.id='oe'
+host.append(main)
+const bar=document.getElementById('bar'), view=document.getElementById('slides'), frame=document.querySelector('iframe')
+let off
+function clear(){
+  off?.()
+  off=null
+  main.onclick=null
+  main.innerHTML=''
+  main.removeAttribute('aria-busy')
+  main.hidden=false
+  view.hidden=bar.hidden=frame.hidden=true
+  frame.removeAttribute('srcdoc')
+  frame.removeAttribute('allow')
+  frame.classList.remove('story')
+  window.scrollTo(0,0)
+}
+function home(){
+  clear()
+  main.innerHTML='<nav><div class="brand"><span class="bulb" aria-hidden="true"></span><span>On<span>English</span></span></div><b class="eyebrow">공부방 체험</b></nav>'+
+    '<section class="welcome" id="cover"><div class="cover" role="img" aria-label="인사하는 네 친구"></div><div class="login">'+
+    '<div class="eyebrow">온잉글리시 영어 시간</div><h1>오늘은 어떤 모험을<br>해 볼까요?</h1>'+
+    '<p>친구와 이야기하고, 동화 속 단서를 찾고,<br>숨어 있는 영어 단어도 찾아봐요.</p>'+
+    '<button class="primary full" id="talk">친구와 영어로 대화하기　→</button>'+
+    '<button class="story full" id="story">루나와 두 개의 달 <span lang="en">· Story Quest</span></button>'+
+    '<button class="outline full" id="game">단어 탐험 <span lang="en">· Word Trails</span></button>'+
+    (pages.length?'<button class="link full" id="tour">선생님과 함께 보는 수업 안내</button>':'')+
+    '</div></section><footer>체험은 준비된 대화로 진행해요. 녹음과 점수는 저장되지 않아요.</footer>'
+  host.getElementById('talk').onclick=()=>show('characters')
+  host.getElementById('story').onclick=story
+  host.getElementById('game').onclick=game
+  if(pages.length)host.getElementById('tour').onclick=()=>slides(0)
+}
+function show(screen,activity=guests){
+  clear()
+  off=mount({parentElement:host,data:{screen,demo:true,practice_clips:clips,...activity},setTriggerValue:(_,e)=>{
+    if(e.kind==='logout')home()
+    if(e.kind==='story')story()
+    if(e.kind==='trails')game()
+    if(e.kind==='end')show('characters')
+    if(e.kind==='start')show('chat',scenes[e.friend])
+  }})
+}
+function game(){
+  clear()
+  frame.title='단어 탐험'
+  main.hidden=true
+  frame.hidden=bar.hidden=false
+  frame.srcdoc=doc
+}
+function story(){
+  clear()
+  frame.title='Story Quest · 루나와 두 개의 달'
+  frame.allow="microphone 'self'; fullscreen 'self'; autoplay 'self'"
+  frame.classList.add('story')
+  main.hidden=true
+  frame.hidden=false
+  frame.srcdoc=storyDoc
+}
+window.addEventListener('message',event=>{
+  if(event.source!==frame.contentWindow || !frame.classList.contains('story'))return
+  const msg=event.data
+  if(msg?.type==='story-home')home()
+  if(msg?.type==='story-complete' && ['garden','sky'].includes(msg.ending))endings.add(msg.ending)
+})
+function slides(i){
+  clear()
+  main.hidden=true
+  bar.hidden=view.hidden=false
+  const page=pages[i], nav=view.querySelector('section')
+  nav.replaceChildren()
+  pages.forEach((p,n)=>{
+    const b=document.createElement('button')
+    b.textContent=(n+1)+'　'+p.title
+    b.onclick=()=>slides(n)
+    b.setAttribute('aria-pressed',n===i)
+    nav.append(b)
+  })
+  view.querySelector('h1').textContent=page.title
+  view.querySelector('p').textContent=page.body
+  view.querySelector('img').src=page.src
+  view.querySelector('img').alt=page.title
+}
+home()
+</script>
+</body></html>

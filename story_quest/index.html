@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>루나와 두 개의 달 · Story Quest · OnEnglish</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="lines.js"></script>
+<script defer src="reel.js"></script>
+<script defer src="acting.js"></script>
+<script defer src="luna-acting.js"></script>
+<script defer src="story-rig.js"></script>
+<script defer src="flight.js"></script>
+<script defer src="map-prop.js"></script>
+<script defer src="fairy.js"></script>
+<script defer src="magic.js"></script>
+<script defer src="sound.js"></script>
+<script defer src="story.js"></script>
+</head>
+<body>
+<div id="dust" aria-hidden="true"></div>
+<div id="shell">
+  <header>
+    <button id="home" class="plain"></button>
+    <div class="wordmark"><svg viewBox="0 0 44 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 35C17 31 9 30 3 30V11Q14 11 22 19Q29 11 41 11V30Q29 30 22 35ZM22 19V35M8 17L16 20M8 23L16 26M36 17L28 20M36 23L28 26"/></g><path fill="currentColor" d="M22 0Q23 6 29 7Q23 8 22 14Q21 8 15 7Q21 6 22 0M33 2L34 5L37 6L34 7L33 10L32 7L29 6L32 5Z"/></svg>Story Quest</div>
+    <div id="tools"><button id="sound" class="round"></button><button id="settings" class="round" aria-label="설정"></button></div>
+  </header>
+  <main id="book" class="cover">
+    <div id="frame">
+      <div id="picture">
+        <img id="art" draggable="false" alt="">
+        <canvas id="magic" aria-hidden="true"></canvas>
+        <div id="landmarks"></div>
+      </div>
+      <div id="shade"></div>
+    </div>
+    <div id="front">
+      <div class="edition"><i></i> LUNA’S STORY &nbsp; 01 <i></i></div>
+      <h1>루나와<br><em>두 개의 달</em></h1>
+      <p class="subtitle" lang="en">Luna and the Two Moons</p>
+      <p class="invite">비가 그친 골목에서 달이 깜빡였어.<br>루나와 함께 비밀을 풀어 볼래?</p>
+      <button id="start" class="gold"></button>
+      <div id="collection"></div>
+    </div>
+    <section id="reader" hidden aria-label="이야기">
+      <div id="journey"></div>
+      <div id="speech" aria-live="polite" aria-atomic="true"></div>
+      <div id="playback"></div>
+      <div id="task"></div>
+      <div id="note" role="status"></div>
+    </section>
+  </main>
+  <footer><div id="previous"></div><div id="tag"></div><div id="next"></div></footer>
+</div>
+<dialog id="dialog"><div id="sheet"></div></dialog>
+</body>
+</html>

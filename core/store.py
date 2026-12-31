@@ -25,7 +25,7 @@ import sqlite3
 import threading
 import uuid
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Iterator
 
 from . import config
@@ -239,7 +239,7 @@ CREATE INDEX IF NOT EXISTS idx_goal_results_goal    ON goal_results(goal_id);
 CREATE INDEX IF NOT EXISTS idx_goal_results_profile ON goal_results(profile_id)
 """
 
-_TRAIL_SCHEMA = """
+_ACTIVITY_SCHEMA = """
 CREATE TABLE IF NOT EXISTS trail_results (
     id TEXT PRIMARY KEY,
     profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
@@ -250,13 +250,20 @@ CREATE TABLE IF NOT EXISTS trail_results (
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_trail_profile ON trail_results(profile_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS story_endings (
+    profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    story TEXT NOT NULL,
+    ending TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (profile_id, story, ending)
+);
 """
-SCHEMA = SCHEMA.rstrip().rstrip(";") + ";\n" + _TRAIL_SCHEMA
-PG_SCHEMA = PG_SCHEMA.rstrip().rstrip(";") + ";\n" + _TRAIL_SCHEMA
+SCHEMA = SCHEMA.rstrip().rstrip(";") + ";\n" + _ACTIVITY_SCHEMA
+PG_SCHEMA = PG_SCHEMA.rstrip().rstrip(";") + ";\n" + _ACTIVITY_SCHEMA
 
 # 옛 데이터를 옮길 때 쓰는, 부모 → 자식 순서의 테이블 목록.
 TABLES = ("classes", "profiles", "sessions", "messages", "memories", "learning_log",
-          "goals", "goal_results", "trail_results")
+          "goals", "goal_results", "trail_results", "story_endings")
 # 자동 번호(id)를 쓰는 테이블. 옮긴 뒤 다음 번호를 맞춰줘야 합니다.
 IDENTITY_TABLES = ("classes", "profiles", "messages", "memories", "learning_log", "goals")
 
@@ -265,12 +272,15 @@ class DatabaseError(RuntimeError):
     """화면에 보여줄 수 있는 형태의 DB 오류 (주로 연결 설정 문제)."""
 
 
+KST = timezone(timedelta(hours=9))
+
+
 def now() -> str:
-    return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+    return datetime.now(KST).isoformat(timespec="seconds")
 
 
 def today() -> str:
-    return datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d")
+    return datetime.now(KST).strftime("%Y-%m-%d")
 
 
 # ── PostgreSQL 연결 ──────────────────────────────────────────────
@@ -442,8 +452,8 @@ _pg_ready = False
 def init_db() -> None:
     """테이블을 만듭니다. 이미 있으면 그대로 둡니다.
 
-    app.py 는 화면을 다시 그릴 때마다 이걸 부르는데, Cloud SQL 은 왕복마다
-    시간이 들어서 프로세스당 한 번만 실행합니다."""
+    학생 앱은 로그인과 가입 시 호출합니다. Cloud SQL은 왕복 비용을 줄이기 위해
+    프로세스당 한 번만 실행합니다."""
     global _pg_ready
     if config.db_backend() == "sqlite":
         with connect() as conn:
@@ -538,6 +548,12 @@ def list_profiles() -> list[dict]:
         ))
 
 
+def profile_by_name(name: str) -> dict | None:
+    with connect() as conn:
+        row = conn.execute("SELECT * FROM profiles WHERE name = ?", (name.strip(),)).fetchone()
+        return dict(row) if row else None
+
+
 def get_profile(profile_id: int) -> dict | None:
     with connect() as conn:
         row = conn.execute(
@@ -607,6 +623,8 @@ def touch_profile(profile_id: int) -> None:
 def delete_profile(profile_id: int) -> None:
     """프로필과 그에 딸린 모든 기록을 지웁니다 (되돌릴 수 없음)."""
     with connect() as conn:
+        conn.execute("DELETE FROM goal_results WHERE profile_id = ?", (profile_id,))
+        conn.execute("DELETE FROM goals WHERE target_type = 'profile' AND target_id = ?", (profile_id,))
         conn.execute("DELETE FROM profiles WHERE id = ?", (profile_id,))
 
 
@@ -679,10 +697,26 @@ def delete_session(session_id: str) -> None:
     """(관리자) 대화 한 번을 메시지째 지웁니다. 그 대화에서 나온 기억과 학습
     기록은 남습니다 (어느 대화에서 나왔는지만 비워짐)."""
     with connect() as conn:
+        conn.execute("DELETE FROM goal_results WHERE session_id = ?", (session_id,))
         conn.execute("DELETE FROM sessions WHERE id = ?", (session_id,))
 
 
 # ── 메시지 ───────────────────────────────────────────────────────
+
+def add_exchange(session_id: str, text: str, reply: str, greeting: str | None = None) -> None:
+    """학습자의 말과 답을 함께 저장해 중간 실패가 반쪽 대화로 남지 않도록 합니다."""
+    rows = [("user", text), ("assistant", reply)]
+    if greeting is not None:
+        rows.insert(0, ("assistant", greeting))
+    with connect() as conn:
+        for role, content in rows:
+            conn.execute(
+                "INSERT INTO messages (session_id, role, content, created_at) VALUES (?, ?, ?, ?)",
+                (session_id, role, content, now()),
+            )
+        conn.execute("UPDATE sessions SET turn_count = turn_count + ? WHERE id = ?",
+                     (len(rows), session_id))
+
 
 def add_message(session_id: str, role: str, content: str) -> None:
     if role not in ("user", "assistant"):
@@ -799,17 +833,19 @@ def live_followups(profile_id: int, limit: int = 5) -> list[dict]:
     return rows
 
 
-def recent_openers(profile_id: int, character_id: str, limit: int = 4) -> list[str]:
-    """이 아이에게 이 캐릭터가 최근에 했던 첫 마디들 (최신순).
+def recent_openers(profile_id: int, character_id: str | None, limit: int = 4) -> list[str]:
+    """이 아이에게 최근에 했던 첫 마디들 (최신순). None이면 모든 캐릭터를 포함합니다.
     다음 인사말이 같은 말을 되풀이하지 않게 할 때 씁니다."""
+    condition = "" if character_id is None else " AND s.character_id = ?"
+    params = (profile_id, limit) if character_id is None else (profile_id, character_id, limit)
     with connect() as conn:
         rows = _rows(conn.execute(
             "SELECT m.content FROM sessions s JOIN messages m"
             "   ON m.id = (SELECT MIN(id) FROM messages WHERE session_id = s.id)"
-            " WHERE s.profile_id = ? AND s.character_id = ?"
+            " WHERE s.profile_id = ?" + condition +
             "   AND m.role = 'assistant'"
-            " ORDER BY s.started_at DESC LIMIT ?",
-            (profile_id, character_id, limit),
+            " ORDER BY s.started_at DESC, m.id DESC LIMIT ?",
+            params,
         ))
     return [r["content"] for r in rows]
 
@@ -838,7 +874,7 @@ def days_since_last_chat(profile_id: int) -> int | None:
         last = datetime.fromisoformat(row["last"]).date()
     except ValueError:
         return None
-    return (datetime.now().date() - last).days
+    return (datetime.now(KST).date() - last).days
 
 
 def orphan_sessions(profile_id: int, min_messages: int = 3) -> list[dict]:
@@ -1184,12 +1220,32 @@ def trail_results(profile_id: int) -> list[dict]:
     return rows
 
 
+def save_story_ending(profile_id: int, story: str, ending: str) -> None:
+    """Collect an ending once, even on repeated plays or a retried write."""
+    with connect() as conn:
+        conn.execute(
+            "INSERT INTO story_endings (profile_id,story,ending,created_at)"
+            " VALUES (?,?,?,?) ON CONFLICT(profile_id,story,ending) DO NOTHING",
+            (profile_id, story, ending, now()),
+        )
+
+
+def story_endings(profile_id: int, story: str) -> list[str]:
+    with connect() as conn:
+        return [row["ending"] for row in conn.execute(
+            "SELECT ending FROM story_endings WHERE profile_id=? AND story=? ORDER BY ending",
+            (profile_id, story),
+        )]
+
+
 _FIRESTORE_FUNCTIONS = (
+    "profile_by_name",
     "save_trail_result", "trail_results",
+    "save_story_ending", "story_endings",
     "init_db", "list_profiles", "get_profile", "create_profile",
     "verify_profile_password", "set_profile_password", "touch_profile",
     "delete_profile", "start_session", "end_session", "list_sessions",
-    "session_is_empty", "add_message", "get_messages", "add_memory",
+    "session_is_empty", "add_exchange", "add_message", "get_messages", "add_memory",
     "recent_memories", "all_memories", "delete_memory", "live_followups",
     "recent_openers", "mark_opener_used", "days_since_last_chat",
     "orphan_sessions", "memory_exists", "add_learning_entry",

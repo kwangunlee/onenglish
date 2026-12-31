@@ -81,7 +81,7 @@ class GeminiChatProvider(Provider):
             }
             return _parse(self._call(payload))
         except AIError as e:
-            if "안전" in str(e):
+            if not any(term in str(e).lower() for term in ("schema", "invalid_argument", "형식", "객체 형태")):
                 raise
 
         # 2차: 스키마 없이 JSON 모드. 형식 설명은 프롬프트에 이미 들어있습니다.

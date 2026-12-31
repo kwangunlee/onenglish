@@ -1,0 +1,222 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OnEnglish · 회화 친구의 몸짓</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#40283b;background:#fff9f1;font-family:"Malgun Gothic",sans-serif;word-break:keep-all}main{width:min(100% - 40px,966px);margin:0 auto;padding:26px 0}header,.brand,.control,.row,.tabs,.cast{display:flex;align-items:center;gap:8px}header,.row{justify-content:space-between}.brand{font:700 23px Arial;letter-spacing:-1px}.brand img{width:35px}.brand span{color:#c82758}.tag{font-size:13px;color:#775e6d;font-weight:bold}h1{font-size:29px;letter-spacing:-1.25px;margin:24px 0 8px}p{margin:0;font-size:15px;color:#735869;line-height:1.55}section{display:grid;grid-template-columns: minmax(0,41%) 1fr;gap:29px;margin-top:23px;background:white;border:1px solid #f1e1df;border-radius:25px;box-shadow:0 12px 38px #955c3410;padding:24px}.cast{margin-bottom:14px}
+button,select{font:inherit;font-size:15px;font-weight:700;color:#57394b;background:white;border:1px solid #e9dce2;border-radius:13px;padding:10px 12px;cursor:pointer;letter-spacing:-.4px;min-height:43px;transition:background .12s}
+button:hover{background:#fff5f8;border-color:#d6698b}button:focus-visible{outline:3px solid #ec9522;outline-offset:2px}
+button[aria-pressed=true]{background:#fff0f4;color:#b01e4f;border:1.5px solid #cf285a}
+.cast button{display:flex;flex:1;align-items:center;justify-content:center;gap:6px;padding:5px 2px;font-size:14px}
+.cast i{background:url(@@FRIENDS@@) 0 0/200% 200%;width:31px;height:31px;border-radius:10px}
+.cast button:nth-child(2) i{background-position:100% 0}.cast button:nth-child(3) i{background-position:0 100%}.cast button:nth-child(4) i{background-position:100% 100%}
+canvas{border-radius:19px;width:100%;height:auto;display:block}.control{margin-top:13px}.control button{flex:1}.hot{background:#ffcf56;border-color:#ffcf56;color:#522c1e}.hot:hover{background:#ffbd40;border-color:#ffbd40}
+.tabs{gap:0;background:#f7f2f3;padding:4px;border-radius:14px}.tabs button{border:0;flex:1;min-height:38px;background:transparent;font-size:15px;padding:5px}.tabs button[aria-pressed=true]{background:#fff;color:#b01e4f;box-shadow:0 2px 6px #4735341c}
+#list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:15px 0 18px}#list button{font-size:14px;padding:7px 1px}#list strong{font-size:14px}
+.result{padding:17px 18px;border-radius:16px;background:#fff6f8}.row{font-size:13px;color:#a52050;line-height:1.4}.result h2{font-size:21px;margin:7px 0 6px;letter-spacing:-.7px}.result p{font-size:14px}.note{font-size:13px;margin:16px 1px}.line{height:4px;background:#f6dce3;border-radius:3px;overflow:hidden;margin-top:15px}.line i{height:100%;display:block;background:#d13763;transform-origin:left}
+@media(max-width:825px){section{grid-template-columns:minmax(0,44%) 1fr;padding:16px;gap:16px}.cast i{display:none}#list{grid-template-columns:1fr 1fr;gap:6px}#list button{min-height:36px}.control button{font-size:14px;padding:6px 2px}}
+@media(max-width:655px){main{width:min(94%,472px);padding-top:10px}h1{margin:14px 0 3px;font-size:23px}p{font-size:14px}section{display:block;padding:12px;margin-top:10px}.cast i{display:block}.cast{margin:0 0 9px}.cast button{font-size:13px;gap:3px}.stage{width:min(31vh,100%);margin:auto}.control{margin:8px 0 11px}.control button{min-height:36px}.tabs button{min-height:32px;font-size:14px}#list{grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0}#list button{font-size:13px}.result{padding:11px 14px}.note{margin:10px 5px}.brand{font-size:21px}.tag{font-size:11px}}
+#list{position:relative;max-height:305px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#e890aa transparent;padding:3px 5px;gap:7px}
+#list button{min-height:43px;line-height:1.25}#list button[aria-pressed=true]{box-shadow:inset 0 0 0 .5px #cc295b}
+.tabs button{font-size:14px}.result h2{font-size:19px}
+#play{flex:1.35}#flow{flex:1.2}
+.subtitle{margin-top:5px;font-size:12px;color:#774159}
+@media(max-width:825px){.tabs button{font-size:13px;padding:3px 1px}#list{grid-template-columns:repeat(3,minmax(0,1fr))}#list button{font-size:13px}.tabs{padding:2px}}
+@media(max-width:655px){#list{max-height:180px;gap:5px;padding:3px}#list button{min-height:38px;padding:4px 0;font-size:12.5px}.tabs button{font-size:13px}.result h2{font-size:17px}.result p{font-size:13px}.stage{width:min(29vh,100%)}.result{min-height:115px}}
+.stage{position:relative}#dimension{position:absolute;top:8px;left:8px;padding:6px 11px;font-size:12px;border-radius:18px;background:#fffaf0eb;min-height:30px}
+#list{max-height:300px;margin-bottom:6px}
+.pages{display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:10px}
+.pages span{font-size:13px;color:#72465b}.pages button{min-height:30px;font-size:13px;padding:5px 12px;border-radius:9px}
+.pages button:disabled{opacity:.5;cursor:auto}
+@media(max-width:655px){#list{max-height:180px}}
+</style></head><body>
+<main><header><div class="brand"><img alt="" src="@@BULB@@"><div>On<span>English</span></div></div><div class="tag">회화 수업 미리보기</div></header>
+<h1>친구들은 어떻게 반응할까요?</h1>
+<p>친구와 상황을 고르세요. 친구별 전용 동작과 네 친구가 함께 쓰는 동작을 따로 볼 수 있어요.</p>
+<section>
+<div><div id="cast" class="cast" aria-label="친구 선택"></div>
+<div class="stage"><button id="dimension" hidden></button><canvas width="512" height="512" aria-label="친구의 반응"></canvas></div>
+<div class="control"><button class="hot" id="play">다시 보기</button><button id="flow" aria-pressed="false">처음부터 이어 보기</button></div></div>
+<div><div class="tabs" id="tabs" aria-label="보기 방식"></div>
+<div id="list"></div>
+<div class="pages"><button id="before">‹ 이전</button><span id="position"></span><button id="after">다음 ›</button></div>
+<div class="result" aria-live="polite"><div class="row"><strong id="title"></strong><span id="type"></span></div><h2 id="reaction"></h2><p id="desc"></p><p class="subtitle" id="meaning"></p>
+<div class="line"><i id="progress"></i></div></div></div>
+</section>
+<p class="note">이 화면에서는 소리 없이 몸짓만 보여 줘요. 수업 중에는 목소리에 맞춰 입을 움직이고, 아이가 말할 때 고개도 끄덕여요.</p>
+</main><script>
+{
+ // Never change real classroom history while browsing example performances.
+ const historyStore=new Map()
+ const sessionStorage={getItem:key=>historyStore.get(key)??null,setItem:(key,val)=>historyStore.set(key,val)}
+ @@SCRIPTS@@
+ ;
+
+const get=id=>document.getElementById(id)
+const names={luna:'루나',rocky:'로키',mochi:'모찌',zoom:'줌'}
+const moves={wave:'인사하기',cheer:'환호하기',bounce:'통통 뛰기',curious:'호기심 보이기',flourish:'멋내기',shy:'수줍어하기',wink:'윙크하기',agree:'끄덕이기',tilt:'갸웃하기',bow:'고개 숙이기',ponder:'생각하기',glance:'힐끗 보기',look:'옆을 보기',breathe:'깊게 숨쉬기'}
+const effects={hello:'인사 별빛',joy:'축하 색종이',love:'하트',magic:'별똥별',paws:'발자국',petals:'꽃잎',race:'경주 깃발',wonder:'물음표',music:'음표',sun:'햇살',snow:'눈송이'}
+Object.assign(effects,{food:'쿠키',travel:'종이비행기',study:'연필',rain:'빗방울',sport:'농구공',surprise:'깜짝 느낌표'})
+const scenes={
+  start:['첫인사','start','Hello!','같은 인사라도 친구마다 즐겨 하는 동작이 달라요.'],
+  tap:['친구 누르기','tap','','수업 중에 캐릭터를 누르면 친구가 반응해요.'],
+  listening:['듣는 중','listening','','끄덕이거나 고개를 기울이며 기다려요. 화면 효과는 쉬어요.'],
+  thinking:['생각 중','thinking','','대답을 준비할 때 잠시 시선을 옮기거나 고개를 갸웃해요.'],
+  question:['질문하기','answer','How about you?','고개를 갸웃하거나 생각하는 동작에 물음표가 붙을 때도 있어요.'],
+  hard:['힘들 때','answer','I am sad.','어려워하거나 속상해하면 조용히 고개를 움직여요. 축하 효과도 쉬어요.'],
+  mission:['미션 달성','answer','Great job!','실제 회화에서 미션을 달성했거나 세 번째로 대답했을 때의 반응이에요.'],
+  repeat:['다시 듣기','repeat','','같은 대사를 들을 때는 큰 동작 없이 차분하게 반응해요.'],
+  idle:['기다릴 때','idle','','말하지 않을 때는 가끔 두리번거리거나 깊게 숨을 쉬어요.'],
+  rain:['비 오는 날','answer','It is raining!'],sport:['운동','answer','I play soccer.'],study:['책 읽기','answer','I read a book.'],food:['간식','answer','I like cookies.'],travel:['여행','answer','I like to travel.'],surprise:['깜짝 놀람','answer','Wow!'],
+  music:['음악','answer','I like music.'],snow:['겨울','answer','I like winter.'],sun:['햇빛','answer','It is sunny.'],magic:['우주','answer','I see the moon.'],paws:['동물','answer','I found a puppy!'],race:['자동차','answer','I like cars.'],love:['고마움','answer','Thank you!'],petals:['꽃','answer','I like flowers.']
+}
+const explanation={
+ wave:['손을 들어 좌우로 흔들어요.','앞발을 들고 발바닥을 보여 줘요.','딸기를 들고 한쪽 앞발로 인사해요.','차체를 좌우로 흔들면서 헤드라이트를 번갈아 밝혀요.'],
+ cheer:['두 팔을 활짝 올려요.','두 앞발을 함께 들어요.','딸기를 위로 들어 보여 줘요.','차체를 위로 들썩이며 불빛을 밝혀요.'],
+ flourish:['한 손을 펴고 날개를 움직여요.','한쪽 앞발을 쭉 뻗어 보여 줘요.','딸기를 앞으로 내밀어요.','차체를 기울이며 바퀴를 돌려요.'],
+ shy:['양손을 모으며 살짝 고개를 숙여요.','앞발을 얼굴 쪽으로 가져가요.','딸기를 몸 가까이 끌어안아요.','몸을 낮추고 앞바퀴를 오므려요.'],
+ curious:['고개를 기울이며 호기심을 보여요.','앞발을 턱 쪽으로 올리고 귀를 쫑긋해요.','귀를 살짝 들고 고개를 기울여요.','차체와 앞바퀴를 살짝 틀어요.'],
+ bounce:'짧게 리듬을 타며 몸을 위아래로 움직여요.',wink:'잠깐 한쪽 눈을 감고 고개를 기울여요.',agree:'작은 끄덕임을 두 번 이어서 보여 줘요.',tilt:'고개나 차체를 한쪽으로 기울여요.',bow:'앞쪽으로 천천히 한 번 숙였다가 돌아와요.',ponder:'시선을 옆으로 올리며 생각에 잠겨요.',glance:'눈과 얼굴을 옆으로 짧게 돌려요.',look:'힐끗 볼 때보다 얼굴을 더 크게 돌려요.',breathe:'몸이 살짝 올라갔다 내려오는 작은 움직임이에요.'
+}
+const ids=Object.keys(names)
+const sets=[Object.fromEntries(Object.entries(scenes).map(([k,v])=>[k,v[0]])),{},moves,effects]
+const c=document.querySelector('canvas').getContext('2d')
+const bg=document.createElement('canvas')
+bg.width=bg.height=512
+const painter=bg.getContext('2d')
+let flat=false
+let friend='rocky',tab=0,choice='start',stage,frame=0,timer=0,series=false
+const mark=(k,v)=>[...get(k).children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.key===v)))
+function buttons(el,set,callback){
+ const box=get(el)
+ box.replaceChildren()
+ for(const [k,title] of Object.entries(set)){
+  const b=document.createElement('button')
+  b.dataset.key=k
+  if(el==='cast')b.append(document.createElement('i'))
+  b.append(title)
+  b.onclick=()=>{stop();callback(k)}
+  box.append(b)
+ }
+}
+function swap(k){
+ if(k!==friend||!stage||flat){
+  stage?.dispose()
+  const ordinal=Object.keys(sets[1]).indexOf(choice)
+  friend=k
+  sets[1]=Object.fromEntries(performancesFor(friend).map(act=>[act.id,act.label]))
+  if(tab===1){
+    buttons('list',sets[1],v=>{choice=v;showMove()})
+    choice=Object.keys(sets[1])[Math.max(0,ordinal)]
+  }
+  try{stage=flat?null:createToyStage(k,512)}catch{stage=null}
+  get('dimension').hidden=!flat&&!stage
+  get('dimension').textContent=stage?'2D로 보기':'3D로 보기'
+  ;(stage?drawDepthScenery:drawScenery)(painter,k)
+ }
+ mark('cast',k)
+ showMove()
+}
+function mode(k){
+ tab=Number(k)
+ mark('tabs',k)
+ buttons('list',sets[tab],v=>{choice=v;showMove()})
+ choice=Object.keys(sets[tab])[0]
+ showMove()
+}
+function stop(){
+ series=false
+ clearTimeout(timer)
+ get('flow').textContent='처음부터 이어 보기'
+ get('flow').setAttribute('aria-pressed','false')
+}
+function showMove(){
+ cancelAnimationFrame(frame)
+ clearTimeout(timer)
+ const id=friend
+ const info=tab===0?scenes[choice]:null
+ const event=info?info[1]:'preview'
+ const opts={previous:'',line:info?.[2]||'',mood:'',success:choice==='mission'}
+ const preview=tab?{move:tab===3?'':choice,fx:tab===3?choice:''}:null
+ const host={dataset:{state:'preview'}}
+ const act=reactions(id,opts,host)
+ const p={t:0,breath:0,turn:0,tilt:0,nod:0,blink:0,think:0,listen:0,happy:0,talk:0,round:0,wave:0,gazeX:0,gazeY:0}
+ act.reset(p)
+ const duration=act.trigger(event,10,preview)
+ const total=Math.max(2.6,duration+.35)
+ const {gesture,effect}=host.dataset
+ const entry=performancesFor(id).find(a=>a.id===gesture)
+ const label=entry?.label||moves[gesture],fx=effects[effect]
+ get('title').textContent=names[id]+' · '+(info?info[0]:tab===1?'전용 동작':tab===2?'공통 동작':'화면 효과')
+ const keys=Object.keys(sets[tab]),index=keys.indexOf(choice)
+ get('position').textContent=(index+1)+' / '+keys.length
+ get('before').disabled=index===0
+ get('after').disabled=index===keys.length-1
+ get('type').textContent=stage?'3D':'2D'
+ get('reaction').textContent=[label,fx].filter(Boolean).join(' + ')
+ const detail=explanation[gesture]
+ const description=entry?.detail||(Array.isArray(detail)?detail[ids.indexOf(id)]:detail)
+ get('desc').textContent=description||'수업 중에는 상황에 따라 동작과 함께 나타났다가 약 2초 뒤에 사라져요.'
+ get('meaning').textContent=info?(info[3]||'“'+info[2]+'”'):''
+ get('meaning').hidden=!info
+ mark('list',choice)
+ const list=get('list'),active=list.querySelector('[aria-pressed=true]')
+ if(active.offsetTop<list.scrollTop||active.offsetTop+active.offsetHeight>list.scrollTop+list.clientHeight)
+   list.scrollTop=active.offsetTop-list.clientHeight*.5+active.offsetHeight*.5
+ get('play').textContent=info?'다른 반응 보기':'다시 보기'
+ let clock=performance.now()
+ let last=-.04
+ function draw(ms){
+  const sec=Math.max(0,(ms-clock)/1000),t=10+sec
+  if(sec-last<.031){frame=requestAnimationFrame(draw);return}
+  const dt=Math.min(.1,sec-last)
+  last=sec
+  const weight=Math.min(1,sec*4,Math.max(0,(2.35-sec)*4))
+  p.t=t;p.nod=p.blink=0;p.breath=Math.sin(t*1.87)
+  p.think=event==='thinking'?weight:0
+  p.listen=event==='listening'?weight:0
+  p.gazeX=.46*p.think+.11*Math.sin(t*.93)
+  p.gazeY=-.89*p.think+.06*p.breath
+  p.tilt=.037*Math.sin(t*1.63)+p.listen*.087-.077*p.think+.028*p.happy
+  act.update(p,t,dt,0)
+  c.drawImage(bg,0,0)
+  c.save()
+  if(stage)stage.draw(c,p)
+  else if(id==='zoom')drawRacer(c,p,drawFace)
+  else if(id==='luna')drawLuna(c,p,drawFace)
+  else drawPlush(c,id,p,drawFace)
+  c.restore()
+  drawReaction(c,id,p)
+  get('progress').style.transform='scaleX('+Math.min(1,sec/total)+')'
+  if(sec<total)frame=requestAnimationFrame(draw)
+  else if(series){
+    const keys=Object.keys(sets[tab]),next=keys[keys.indexOf(choice)+1]
+    if(!next)stop()
+    else timer=setTimeout(()=>{choice=next;showMove()},180)
+  }
+ }
+ draw(clock)
+ clock=performance.now()
+}
+for(const [name,delta] of [['before',-1],['after',1]])get(name).onclick=()=>{
+ stop()
+ const keys=Object.keys(sets[tab])
+ choice=keys[keys.indexOf(choice)+delta]||choice
+ showMove()
+}
+get('dimension').onclick=()=>{stop();flat=!flat;swap(friend)}
+get('play').onclick=()=>{stop();showMove()}
+get('flow').onclick=()=>{
+ if(series)return stop()
+ series=true
+ get('flow').textContent='이어 보기 중지'
+ get('flow').setAttribute('aria-pressed','true')
+ choice=Object.keys(sets[tab])[0]
+ showMove()
+}
+buttons('cast',names,swap)
+buttons('tabs',['상황별','전용 30','공통 14','효과 17'],mode)
+mark('tabs','0')
+buttons('list',sets[0],v=>{choice=v;showMove()})
+swap(friend)
+
+}
+</script></body></html>

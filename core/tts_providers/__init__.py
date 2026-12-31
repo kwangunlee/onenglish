@@ -10,10 +10,12 @@
 from .base import Direction, Provider, Voice, clean_for_speech  # noqa: F401
 from .google_tts import GoogleProvider
 from .openai_tts import OpenAIProvider
+from .local_tts import LocalProvider
 
 _REGISTRY: dict[str, Provider] = {
     OpenAIProvider.id: OpenAIProvider(),
     GoogleProvider.id: GoogleProvider(),
+    LocalProvider.id: LocalProvider(),
 }
 
 DEFAULT_ID = OpenAIProvider.id

@@ -35,7 +35,7 @@ def openai_client():
         raise AIError(config.MISSING_KEY_MESSAGE)
 
     if _openai_client is None or _openai_key != key:
-        _openai_client = OpenAI(api_key=key)
+        _openai_client = OpenAI(api_key=key, timeout=22.0, max_retries=0)
         _openai_key = key
     return _openai_client
 
@@ -51,7 +51,7 @@ def reset_openai() -> None:
 # API 키 하나만 있으면 되기 때문입니다. (서비스 계정 JSON 불필요)
 
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
-TIMEOUT = 90
+TIMEOUT = 22
 
 
 def _gemini_headers(key: str) -> dict[str, str]:

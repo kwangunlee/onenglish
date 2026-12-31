@@ -19,6 +19,7 @@ data/*.db-shm
 __pycache__/
 *.py[cod]
 .venv/
+.local_voice/
 venv/
 env/
 

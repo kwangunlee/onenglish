@@ -25,42 +25,33 @@ VOICES = [
 
 # 그 순간의 감정 → 연기 지시. llm.MOODS 와 짝을 이룹니다.
 MOOD_DIRECTION = {
-    "excited": "Right now: you are thrilled by what your friend just told you. "
-               "Let your voice jump — brighter, faster, higher energy than usual.",
-    "happy": "Right now: you are cheerful and glad to be chatting. "
-             "Keep a bright, smiling warmth all the way through.",
-    "playful": "Right now: you are teasing and having fun. "
-               "Light, bouncy, a little mischievous.",
-    "proud": "Right now: you are beaming with pride for your friend. "
-             "Full, warm and emphatic — really mean the praise.",
-    "curious": "Right now: you genuinely want to know more. "
-               "Lean in, lift the question at the end, sound interested.",
-    "gentle": "Right now: your friend needs a softer touch. "
-              "Quieter, slower, kind. Still warm, never flat.",
-    "comforting": "Right now: your friend sounds down. Be tender and reassuring. "
-                  "Soft, unhurried, close — like a hug in the voice.",
-    "silly": "Right now: you are being goofy on purpose. "
-             "Exaggerated, giggly, a bit over the top.",
+    "excited": "Let a little excitement come through without speeding up.",
+    "happy": "Sound quietly pleased.",
+    "playful": "Let a hint of playfulness come through.",
+    "proud": "Give a warm, encouraging response.",
+    "curious": "Sound genuinely interested in the answer.",
+    "gentle": "Be patient and reassuring, at normal volume.",
+    "comforting": "Sound kind and reassuring.",
+    "silly": "Have a little fun with the line, keeping the same voice.",
 }
 
 
 def pace_instruction(rate: float) -> str:
-    """속도 지시문. 앞의 캐릭터 연출을 눌러버리지 않도록 "속도만" 조절하라고
-    명시합니다."""
     if rate < 0.9:
-        speed = ("Slow the delivery down and leave a little more space between "
-                 "phrases, so a young learner can follow every word.")
+        pace = "Speak slowly, keeping the words within each phrase connected."
+    elif rate < 1:
+        pace = "Use an easy, slightly unhurried conversational pace for an English learner."
     elif rate <= 1.05:
-        speed = "Keep the delivery at a natural speed."
-    elif rate <= 1.25:
-        speed = "Pick the delivery up a little faster than normal."
+        pace = "Use a natural conversational pace."
     else:
-        speed = "Deliver this quickly, with real momentum."
-
+        pace = "Use a brisk conversational pace."
     return (
-        f"Speed: {speed} Adjust ONLY the speed. Keep the character's "
-        "personality, warmth and expressiveness exactly as described above. "
-        "Do not flatten the delivery into a neutral narrator."
+        "Speak only the supplied English line, in natural American English. "
+        "Talk to one person. Use connected speech and stress meaning, not every word. "
+        "Keep pauses brief between thoughts. Use the natural melody of each question. "
+        "For two choices, lift the first and let the second settle. "
+        "Keep your voice and volume steady. No sound effects or exaggerated acting. "
+        + pace
     )
 
 

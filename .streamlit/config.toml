@@ -1,8 +1,8 @@
 [theme]
-primaryColor = "#7F77DD"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F4F2FB"
-textColor = "#2C2C2A"
+primaryColor = "#BA315D"
+backgroundColor = "#FFF9F0"
+secondaryBackgroundColor = "#FCE7EB"
+textColor = "#422638"
 font = "sans serif"
 
 [browser]
@@ -11,3 +11,4 @@ gatherUsageStats = false
 [server]
 # 업로드되는 녹음 파일 크기 제한 (MB)
 maxUploadSize = 20
+enableStaticServing = true

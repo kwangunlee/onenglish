@@ -40,11 +40,7 @@ def openai_api_key() -> str:
 
 
 def google_api_key() -> str:
-    """Google API 키 (Gemini + Text-to-Speech 공용).
-
-    서비스 계정 JSON 이 아니라 API 키입니다. 같은 키 하나로 대화·음성인식·
-    음성합성을 모두 쓸 수 있습니다 (해당 API 들을 사용 설정해 두면).
-    예전 이름인 GOOGLE_TTS_KEY 도 계속 인식합니다."""
+    """Gemini API 키. 예전 환경변수 이름도 인식합니다."""
     for name in ("GOOGLE_API_KEY", "GOOGLE_GEMINI_KEY", "GOOGLE_TTS_KEY"):
         key = _get(name)
         if key and not any(m in key for m in TEMPLATE_MARKERS):
@@ -52,18 +48,9 @@ def google_api_key() -> str:
     return ""
 
 
-def google_tts_key() -> str:
-    """Cloud Text-to-Speech 전용 키.
-
-    Gemini 와 분리해 둡니다. Google 이 Gemini 키를 AQ. 형식으로 옮기는 중인데,
-    그 형식은 권한이 Gemini 로 한정되어 Cloud TTS 에서는 거부됩니다. 그래서
-    목소리에는 GCP 콘솔에서 만든 AIza 키가 따로 필요할 수 있습니다.
-
-    GOOGLE_TTS_KEY 가 있으면 그것을, 없으면 GOOGLE_API_KEY 를 씁니다."""
-    key = _get("GOOGLE_TTS_KEY")
-    if key and not any(m in key for m in TEMPLATE_MARKERS):
-        return key
-    return google_api_key()
+def google_tts_quota_project() -> str:
+    """Cloud TTS 사용량을 집계할 프로젝트. 비워 두면 인증 기본값을 따릅니다."""
+    return _get("GOOGLE_TTS_QUOTA_PROJECT")
 
 
 def app_password() -> str:
@@ -146,16 +133,20 @@ def gcp_service_account_json() -> str:
 
 
 def admin_password() -> str:
-    """관리자 화면(admin.py) 비밀번호. 비워두면 PARENT_PASSWORD 를 씁니다.
-    둘 다 비어 있으면 관리자 화면은 열리지 않습니다 (기록 전체가 보이므로)."""
-    return _get("ADMIN_PASSWORD") or _get("PARENT_PASSWORD")
+    """전체 학생 정보는 전용 관리자 비밀번호로만 엽니다."""
+    return _get("ADMIN_PASSWORD")
+
+
+def allow_signup() -> bool:
+    default = "false" if admin_password() else "true"
+    return _get("ALLOW_SIGNUP", default).lower() in {"true", "1", "yes"}
 
 
 def parent_password() -> str:
     """기록 보기(대화 로그·기억·학습기록)를 열 때 묻는 비밀번호.
 
     앱 비밀번호와 다릅니다. 아이는 앱 비밀번호만 알면 되고, 기록은 이 비밀번호를
-    아는 사람만 볼 수 있습니다. 비워두면 누구나 기록을 볼 수 있습니다."""
+    아는 사람만 볼 수 있습니다. 비워두면 학생 앱의 기록 메뉴를 숨깁니다."""
     return _get("PARENT_PASSWORD")
 
 
@@ -223,7 +214,9 @@ def stt_provider() -> str:
 
 
 def tts_provider() -> str:
-    return _get("TTS_PROVIDER", ai_provider()).lower()
+    # A verified optional installation changes speech only. Explicit overrides always win.
+    default = "local" if (BASE_DIR / ".local_voice/ready").is_file() else ai_provider()
+    return _get("TTS_PROVIDER", default).lower()
 
 
 # ── Google 모델 이름 ─────────────────────────────────────────────
@@ -246,7 +239,7 @@ MISSING_GOOGLE_KEY_MESSAGE = """Google 을 쓰려면 GOOGLE_API_KEY 가 필요�
    · 음성합성       : Cloud Text-to-Speech API
 3. .streamlit/secrets.toml 의 GOOGLE_API_KEY 에 넣고 앱을 다시 실행하세요.
 
-서비스 계정 JSON 파일은 필요하지 않습니다. API 키 하나면 됩니다.
+Google Cloud 음성 합성에는 서비스 계정 또는 기본 인증(ADC)이 필요합니다.
 확인: python tools/check_google.py
 """
 

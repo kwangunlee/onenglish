@@ -14,6 +14,7 @@ core/store.py 와 함수 이름·인자·돌려주는 모양이 똑같습니다.
           messages/{자동}                   말 한마디
       memories/{자동}                       생활 기억
       learning/{자동}                       학습 기록
+      story_endings/{이야기:결말}             이야기별로 찾은 결말
   profile_names/{이름의 해시}              같은 이름이 두 번 생기지 않게 잡아두는 표
   meta/counters                            다음 프로필 번호
 
@@ -192,6 +193,11 @@ def list_profiles() -> list[dict]:
     return seen + never
 
 
+def profile_by_name(name: str) -> dict | None:
+    query = client().collection("profiles").where(filter=_eq("name", name.strip())).limit(1)
+    return next((_profile_row(doc) for doc in query.stream()), None)
+
+
 def get_profile(profile_id: int) -> dict | None:
     doc = _profile_ref(profile_id).get()
     return _profile_row(doc) if doc.exists else None
@@ -263,6 +269,11 @@ def delete_profile(profile_id: int) -> None:
     if doc.exists:
         name = (doc.to_dict() or {}).get("name") or ""
         client().collection("profile_names").document(_name_key(name)).delete()
+    for goal in list_goals():
+        if goal["target_type"] == "profile" and goal["target_id"] == int(profile_id):
+            _goal_ref(goal["id"]).delete()
+    for result in goal_results_for_profile(profile_id):
+        client().collection("goal_results").document(result["session_id"]).delete()
     client().recursive_delete(ref)
 
 
@@ -285,6 +296,31 @@ def save_trail_result(profile_id: int, result: dict) -> None:
 def trail_results(profile_id: int) -> list[dict]:
     query = _profile_ref(profile_id).collection("trail_results").order_by("created_at", direction=_desc())
     return [doc.to_dict() for doc in query.stream()]
+
+
+def _ending_ref(profile_id: int, story: str, ending: str):
+    return _profile_ref(profile_id).collection("story_endings").document(f"{story}:{ending}")
+
+
+def save_story_ending(profile_id: int, story: str, ending: str) -> None:
+    from google.cloud import firestore
+
+    profile = _profile_ref(profile_id)
+    ref = _ending_ref(profile_id, story, ending)
+
+    @firestore.transactional
+    def save(transaction):
+        if not profile.get(transaction=transaction).exists:
+            raise ValueError("학생 프로필을 찾을 수 없어요.")
+        if not ref.get(transaction=transaction).exists:
+            transaction.create(ref, {"story": story, "ending": ending, "created_at": _store().now()})
+
+    save(client().transaction())
+
+
+def story_endings(profile_id: int, story: str) -> list[str]:
+    query = _profile_ref(profile_id).collection("story_endings").where(filter=_eq("story", story))
+    return sorted(doc.to_dict()["ending"] for doc in query.stream())
 
 
 def update_profile(profile_id: int, name: str | None = None,
@@ -375,6 +411,7 @@ def list_sessions(profile_id: int, limit: int = 50) -> list[dict]:
 
 def delete_session(session_id: str) -> None:
     """(관리자) 대화 한 번을 메시지째 지웁니다."""
+    client().collection("goal_results").document(str(session_id)).delete()
     client().recursive_delete(_session_ref(session_id))
 
 
@@ -384,6 +421,27 @@ def session_is_empty(session_id: str) -> bool:
 
 
 # ── 메시지 ───────────────────────────────────────────────────────
+
+def add_exchange(session_id: str, text: str, reply: str, greeting: str | None = None) -> None:
+    from google.cloud import firestore
+
+    rows = [("user", text), ("assistant", reply)]
+    if greeting is not None:
+        rows.insert(0, ("assistant", greeting))
+    ref = _session_ref(session_id)
+    batch = client().batch()
+    stamp = time.time_ns()
+    for index, (role, content) in enumerate(rows):
+        batch.set(ref.collection("messages").document(), {
+            "role": role, "content": content, "created_at": _store().now(), "ts": stamp + index,
+        })
+    counts = {"turn_count": firestore.Increment(len(rows)), "user_turns": firestore.Increment(1)}
+    if greeting is not None:
+        # This is the prepared question, never the child's reply. Keep login to one query.
+        counts["first_question"] = greeting
+    batch.update(ref, counts)
+    batch.commit()
+
 
 def add_message(session_id: str, role: str, content: str) -> None:
     from google.cloud import firestore
@@ -524,8 +582,12 @@ def live_followups(profile_id: int, limit: int = 5) -> list[dict]:
     return rows[:limit]
 
 
-def recent_openers(profile_id: int, character_id: str, limit: int = 4) -> list[str]:
-    """이 캐릭터가 최근에 했던 첫 마디들 (최신순)."""
+def recent_openers(profile_id: int, character_id: str | None, limit: int = 4) -> list[str]:
+    """None이면 모든 캐릭터의 준비된 질문만 한 번에 읽습니다."""
+    if character_id is None:
+        # Older sessions used generated greetings and don't participate in this rotation.
+        query = _sessions(profile_id).order_by("started_at", direction=_desc()).limit(limit)
+        return [line for doc in query.stream() if (line := (doc.to_dict() or {}).get("first_question"))]
     query = _sessions(profile_id).order_by("started_at", direction=_desc()).limit(20)
     openers = []
     for doc in query.stream():
@@ -559,7 +621,7 @@ def days_since_last_chat(profile_id: int) -> int | None:
                 last = datetime.fromisoformat(data["started_at"]).date()
             except ValueError:
                 return None
-            return (datetime.now().date() - last).days
+            return (datetime.now(_store().KST).date() - last).days
     return None
 
 

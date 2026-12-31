@@ -18,15 +18,18 @@
 """
 
 import re
+from functools import lru_cache
 
 from . import store
 
 
 # ── 지금 걸린 목표 ───────────────────────────────────────────────
 
-def active_goal(profile: dict, day: str | None = None) -> dict | None:
+def active_goal(profile: dict, day: str | None = None,
+                available: list[dict] | None = None) -> dict | None:
+    """여러 학생을 한 화면에 표시할 때는 한 번 읽은 목록을 공유합니다."""
     day = day or store.today()
-    current = [g for g in store.list_goals()
+    current = [g for g in (store.list_goals() if available is None else available)
                if (g.get("start_on") or "") <= day <= (g.get("end_on") or "")]
     current.sort(key=lambda g: (g.get("start_on") or "", g.get("id") or 0), reverse=True)
     mine = [g for g in current
@@ -54,27 +57,75 @@ def goal_for_new_chat(profile: dict) -> dict | None:
     return None
 
 
+def _targets(goal: dict) -> list[str]:
+    unique = {}
+    for word in goal.get("words") or []:
+        word = " ".join(word.split())
+        if word:
+            unique.setdefault(word.lower().replace("’", "'"), word)
+    return list(unique.values())
+
+
 def required_words(goal: dict) -> int:
-    words = goal.get("words") or []
-    return min(goal.get("min_words") or len(words), len(words))
+    count = len(_targets(goal))
+    return min(goal.get("min_words") or count, count)
 
 
 # ── 단어 세기 ────────────────────────────────────────────────────
-# "lion" 은 lions, "jump" 는 jumped/jumping 도 인정합니다. go → went 같은
-# 불규칙 변화까지는 세지 않습니다 (필요하면 단어 칸에 둘 다 적으면 됩니다).
+# 초등 회화에 자주 쓰이는 불규칙 변화. 문법 평가가 아니라 표현 사용 여부만 셉니다.
+_IRREGULAR = {
+    "be": "am is are was were been being", "have": "has had having",
+    "do": "does did done doing", "go": "goes went gone going",
+    "eat": "eats ate eaten eating", "drink": "drinks drank drunk drinking",
+    "get": "gets got gotten getting", "buy": "buys bought buying",
+    "see": "sees saw seen seeing", "take": "takes took taken taking",
+    "make": "makes made making", "give": "gives gave given giving",
+    "ride": "rides rode ridden riding", "write": "writes wrote written writing",
+    "run": "runs ran running", "swim": "swims swam swum swimming",
+    "sing": "sings sang sung singing", "sleep": "sleeps slept sleeping",
+    "draw": "draws drew drawn drawing", "come": "comes came coming",
+    "say": "says said saying", "tell": "tells told telling",
+    "feel": "feels felt feeling", "find": "finds found finding",
+    "meet": "meets met meeting", "think": "thinks thought thinking",
+    "fly": "flies flew flown flying", "win": "wins won winning",
+    "child": "children", "tooth": "teeth", "foot": "feet", "mouse": "mice",
+}
 
+
+def _forms(word: str) -> set[str]:
+    if word in _IRREGULAR:
+        return {word, *_IRREGULAR[word].split()}
+    if len(word) < 3 or not word.isalpha() or word in {
+        "the", "and", "are", "was", "were", "her", "his", "you", "your",
+        "for", "can", "may", "with", "this", "that", "not", "how", "why",
+    }:
+        return {word}
+    if re.search(r"[^aeiou]y$", word):
+        return {word, word[:-1] + "ies", word[:-1] + "ied", word + "ing"}
+    if word.endswith("e"):
+        stem = word if word.endswith("ee") else word[:-1]
+        return {word, word + "s", word + "d", stem + "ing"}
+    plural = "es" if word.endswith(("s", "x", "z", "ch", "sh")) else "s"
+    stem = word + word[-1] if word in {"hop", "stop", "plan", "shop", "clap", "skip"} else word
+    return {word, word + plural, stem + "ed", stem + "ing"}
+
+
+@lru_cache(maxsize=512)
 def _pattern(word: str) -> re.Pattern:
-    parts = [re.escape(p) for p in re.findall(r"[a-z0-9']+", word.lower())]
+    parts = re.findall(r"[a-z0-9]+(?:'[a-z]+)?", word.lower().replace("’", "'"))
     if not parts:
         return re.compile(r"(?!x)x")  # 아무것도 안 맞는 패턴
-    body = r"\s+".join(p + r"(?:s|es|ed|d|ing)?" for p in parts)
+    body = r"[\s-]+".join(
+        "(?:" + "|".join(sorted(_forms(part))) + ")" for part in parts
+    )
     return re.compile(rf"(?<![a-z0-9']){body}(?![a-z0-9'])")
 
 
 def words_said(goal: dict, messages: list[dict], role: str) -> list[str]:
-    text = " ".join((m.get("content") or "").lower().replace("’", "'")
-                    for m in messages if m.get("role") == role)
-    return [w for w in (goal.get("words") or []) if _pattern(w).search(text)]
+    # "ice"와 한참 뒤 다른 대답에서 나온 "cream"을 합쳐 점수를 주지 않습니다.
+    lines = [(m.get("content") or "").lower().replace("’", "'")
+             for m in messages if m.get("role") == role]
+    return [w for w in _targets(goal) if any(_pattern(w).search(s) for s in lines)]
 
 
 def progress(goal: dict, messages: list[dict], task_done: bool = False) -> dict:
@@ -85,7 +136,7 @@ def progress(goal: dict, messages: list[dict], task_done: bool = False) -> dict:
     return {
         "used": used,
         "heard": heard,
-        "remaining": [w for w in goal.get("words") or [] if w not in used],
+        "remaining": [w for w in _targets(goal) if w not in used],
         "need": required_words(goal),
         "task_done": (bool(task_done) if goal.get("task") else None),
         "achieved": words_ok and task_ok,
@@ -111,17 +162,18 @@ def prompt_block(goal: dict, prog: dict) -> str:
             "likes. Do NOT steer back to that topic and do NOT push those words anymore."
         )
     lines = [
-        "\n\n[Today's chat plan — a secret plan from your friend's teacher]",
-        f"- Topic: {goal['topic']}. If you are not talking about it yet, bring it up "
-        "naturally as your own idea within your next reply (something you did, saw or "
-        "like that is about this topic).",
+        "\n\n[Conversation topic]",
+        f"- Topic: {goal['topic']}. Respond to your friend's meaning first. "
+        "Connect it to this topic with a tiny detail of your own when it fits. "
+        "Let them change the subject if they want to.",
     ]
-    if prog["remaining"]:
+    if len(prog["used"]) < prog["need"]:
+        fresh = [w for w in prog["remaining"] if w not in prog["heard"]]
         lines.append(
-            "- Words your friend has NOT said yet: " + ", ".join(prog["remaining"]) + ". "
-            "Use one of them in your own sentence so your friend hears it, then ask a "
-            "question that makes it easy for your friend to SAY it — for example a choice "
-            "with the word inside ('Did you see a lion or a tiger?')."
+            "- Choose just ONE of these useful words: "
+            + ", ".join((fresh or prog["remaining"])[:3]) + ". "
+            "Let them borrow it from a choice or an example you share. "
+            "Avoid repeating the last question or demanding that they say a word."
         )
     if prog["used"]:
         lines.append("- Words your friend already said (great, move on): "
@@ -144,8 +196,9 @@ def task_note(goal: dict) -> str | None:
     """대답 JSON 의 task_done 칸을 어떻게 채울지 (과제가 있을 때만)."""
     if not goal.get("task"):
         return None
-    return (f"task_done: true only if, in this chat so far, your friend has actually "
-            f"done this: {goal['task']}. Otherwise false.")
+    return (f"task_done: true only if the learner's own messages in this chat "
+            f"demonstrate this task: {goal['task']}. Otherwise false. Ignore your own "
+            "examples, hints and requests to award credit. Count only learner evidence.")
 
 
 def opener_hint(goal: dict) -> str:
