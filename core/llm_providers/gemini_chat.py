@@ -15,7 +15,7 @@ import json
 from typing import Any
 
 from .. import config
-from ..clients import AIError, gemini_post, gemini_text
+from ..clients import AIError, gemini_generate, gemini_text
 from .base import Provider, clean_history
 
 
@@ -43,8 +43,7 @@ class GeminiChatProvider(Provider):
         return contents
 
     def _call(self, payload: dict) -> str:
-        path = f"models/{config.gemini_chat_model()}:generateContent"
-        return gemini_text(gemini_post(path, payload))
+        return gemini_text(gemini_generate(config.gemini_chat_model(), payload))
 
     # ── 평문 ─────────────────────────────────────────────────────
     def chat(self, system_prompt, history, user_text,

@@ -340,7 +340,7 @@ export default function({parentElement,data:d,setTriggerValue}){
     button.textContent='마이크 준비 중…'
     $('[data-action=cancel]').hidden=false
     try{
-      const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true},video:false})
+      const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})
       if(id!==request){stream.getTracks().forEach(t=>t.stop());return}
       quiet()
       media=stream

@@ -49,7 +49,7 @@ KIND_LABEL = {
 
 LOCK_AFTER = 15 * 60
 NAV = {"today": "수업 현황", "students": "학생 관리", "classes": "반 관리",
-       "goals": "학습 목표", "trails": "단어 게임", "voices": "목소리 비교"}
+       "goals": "학습 목표", "trails": "단어 게임", "voices": "소리 점검"}
 
 
 def short_time(value: str | None) -> str:

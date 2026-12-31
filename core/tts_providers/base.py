@@ -49,6 +49,8 @@ class Direction:
     mood: str = ""          # 그 순간의 감정
     scene: str = ""         # 아이가 방금 한 말
     rate: float = 1.0       # 말하는 속도
+    style: str = ""         # 이 문장만의 말투 (AI가 답과 함께 씀). 있으면 mood 대신 사용
+    listener: str = ""      # 듣는 사람에 맞춘 말하기
     mode: str = ""          # VOICE_MODE 대신 쓸 값. 비우면 설정을 따름
 
 

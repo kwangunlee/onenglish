@@ -29,10 +29,13 @@ VOICES = [
 
 
 def style_for(direction: Direction) -> str:
-    """말투 지시. 길면 효과가 떨어져서 캐릭터 말투 첫 문장과 기분만 씁니다."""
+    """말투 지시. 길면 효과가 떨어져서 캐릭터 말투 첫 문장과 이 문장의 말투만 씁니다."""
     parts = [re.split(r"(?<=[.!?])\s", direction.instruction.strip(), maxsplit=1)[0]]
-    if direction.mood:
+    if direction.style:
+        parts.append(f"This line: {direction.style.rstrip('.')}.")
+    elif direction.mood:
         parts.append(f"Mood: {direction.mood}.")
+    parts.append(direction.listener)
     if direction.rate < 1:
         parts.append("Slightly unhurried.")
     return " ".join(p for p in parts if p)

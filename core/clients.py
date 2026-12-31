@@ -8,6 +8,7 @@
 키가 바뀌면 클라이언트를 새로 만듭니다.
 """
 
+import re
 from typing import Any
 
 import requests
@@ -86,6 +87,30 @@ def gemini_post(path: str, payload: dict[str, Any]) -> dict:
         return response.json()
     except ValueError as e:
         raise AIError(f"Google 응답을 읽지 못했어요: {e}") from e
+
+
+# 요즘 Gemini 는 답하기 전에 생각하는 데도 출력 한도를 씁니다. 받아쓰기처럼 한도가
+# 작으면 생각만 하다 끝나서 오류 없이 빈 답이 옵니다. 그만큼 여유를 더해 줍니다.
+THINKING_ROOM = 2048
+
+
+def gemini_generate(model: str, payload: dict[str, Any]) -> dict:
+    """글을 만드는 generateContent 호출. 짧은 대화에 맞게 생각은 가장 낮은 단계로 합니다."""
+    settings = dict(payload.get("generationConfig") or {})
+    settings["maxOutputTokens"] = settings.get("maxOutputTokens", 512) + THINKING_ROOM
+    path = f"models/{model}:generateContent"
+    if not re.match(r"gemini-(?:[3-9]|\d\d)", model):
+        return gemini_post(path, {**payload, "generationConfig": settings})
+    # Gemini 3 부터는 온도를 받지 않거나 무시합니다.
+    for name in ("temperature", "topP", "topK"):
+        settings.pop(name, None)
+    try:
+        return gemini_post(path, {**payload, "generationConfig": {
+            **settings, "thinkingConfig": {"thinkingLevel": "low"}}})
+    except AIError as exc:
+        if "thinking" not in str(exc).lower():
+            raise
+        return gemini_post(path, {**payload, "generationConfig": settings})
 
 
 def gemini_get(path: str, params: dict | None = None) -> dict:
@@ -179,4 +204,7 @@ def gemini_text(result: dict) -> str:
         raise AIError("안전 설정 때문에 답변이 막혔어요. 다른 말로 해볼까요?")
 
     parts = (first.get("content") or {}).get("parts") or []
-    return "".join(p.get("text", "") for p in parts).strip()
+    text = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+    if not text and first.get("finishReason") == "MAX_TOKENS":
+        raise AIError("Google이 답을 끝까지 만들지 못했어요. 다시 시도해 주세요.")
+    return text

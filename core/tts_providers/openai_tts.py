@@ -104,7 +104,8 @@ class OpenAIProvider(Provider):
         if mode == "expressive":
             parts.append(scene_direction(direction.scene))
         if mode in ("balanced", "expressive"):
-            parts.append(MOOD_DIRECTION.get(direction.mood, ""))
+            parts.append(direction.style or MOOD_DIRECTION.get(direction.mood, ""))
+        parts.append(direction.listener)
         parts.append(pace_instruction(direction.rate))
         return "\n\n".join(p for p in parts if p)
 

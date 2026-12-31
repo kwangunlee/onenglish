@@ -7,7 +7,8 @@
 프로바이더 선택 순서:
   1. 캐릭터 정의의 "tts_provider"   (캐릭터마다 다르게 쓸 수 있음)
   2. 설정의 TTS_PROVIDER
-  3. 이 PC에서 설치를 확인한 Kokoro 또는 AI_PROVIDER 기본값
+  3. GOOGLE_API_KEY 가 있으면 Gemini
+  4. 이 PC에서 설치를 확인한 Kokoro 또는 AI_PROVIDER 기본값
 
 지금 쓸 수 있는 프로바이더:
   openai  gpt-4o-mini-tts  연기 지시를 반영 → 생기 있음, 음색이 미세하게 흔들림
@@ -25,6 +26,8 @@ from .tts_providers.openai_tts import MOOD_DIRECTION  # noqa: F401  (외부 호�
 
 # 마지막 호출 기록 (tts_providers.LAST_CALL 과 같은 객체)
 LAST_CALL = tts_providers.LAST_CALL
+
+CHILD_LISTENER = "Talking to an elementary school friend: clear and natural, never babyish."
 
 
 def resolve_provider(character: dict | None = None):
@@ -44,6 +47,10 @@ def resolve_provider(character: dict | None = None):
             f"쓸 수 있는 값: {', '.join(tts_providers.ids())}"
         )
     return provider
+
+
+def listener_for(character: dict | None) -> str:
+    return CHILD_LISTENER if (character or {}).get("audience") == "kids" else ""
 
 
 def provider_label() -> str:
@@ -79,6 +86,7 @@ def synthesize(
     rate: float = 1.0,
     mood: str = "",
     scene: str = "",
+    style: str = "",
     character: dict | None = None,
 ) -> bytes:
     """읽어줄 mp3 또는 wav 바이트를 반환합니다.
@@ -105,6 +113,8 @@ def synthesize(
         instruction=voice_instruction or (character or {}).get("voice_instruction", ""),
         mood=mood,
         scene=scene,
+        style=style,
+        listener=listener_for(character),
         rate=rate,
     )
     return provider.synthesize(text, voice, direction)

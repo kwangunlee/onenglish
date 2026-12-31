@@ -83,7 +83,7 @@ def _say(session, answer, character, user=""):
     session["voice_missing"] = False
     try:
         audio = tts.synthesize(answer.text, character=character, rate=0.95,
-                               mood=answer.mood, scene=user)
+                               mood=answer.mood, scene=user, style=answer.voice_style)
         if audio:
             session["audio"] = base64.b64encode(audio).decode("ascii")
     except llm.LLMError:
@@ -144,6 +144,49 @@ def first_question(character_id, level_id, goal, topic_key, recent):
     return row, f"openings/{character_id}-{i}.mp3"
 
 
+GREETING_STYLE = "bright and welcoming, like greeting a friend who just arrived"
+_opening_clips = {}
+
+
+def opening_audio(character, line, clip=None, mood="happy", style=GREETING_STYLE):
+    """첫마디를 이후 답과 같은 목소리로. 정해진 문장은 한 번 만들어 모두가 다시 씁니다."""
+    raw = None
+    try:
+        provider = tts.resolve_provider(character)
+        # 저장된 MP3는 Kokoro 목소리입니다. 회화 음성이 Kokoro면 그대로 씁니다.
+        if provider.is_available() and not (clip and provider.id == "local"):
+            key = (provider.id, provider.voice_for(character), provider.cache_version(), line)
+            raw = _opening_clips.get(key) if clip else None
+            if not raw:
+                raw = tts.synthesize(line, character=character, rate=0.95, mood=mood, style=style)
+                if raw and clip:
+                    while len(_opening_clips) >= 60:
+                        _opening_clips.pop(next(iter(_opening_clips)))
+                    _opening_clips[key] = raw
+    except Exception:
+        raw = None  # 아래의 저장된 음성이나 기기 음성으로 대신합니다.
+    if not raw and clip:
+        try:
+            raw = (config.BASE_DIR / "static" / clip).read_bytes()
+        except OSError:
+            pass
+    return base64.b64encode(raw).decode("ascii") if raw else ""
+
+
+def ask_about_last_time(profile, character, level_id, recent):
+    """지난 대화에서 다시 물어볼 일이 있으면 그 이야기로 시작합니다. 없으면 None."""
+    try:
+        followup, memory_id = memory.opener_followup(profile["id"])
+        level = packs.get_level(level_id)
+        if not followup or not llm.suitable_followup(level, followup):
+            return None
+        hello = llm.opener(character, "", followup=followup, recent=recent, level=level,
+                           days_since=store.days_since_last_chat(profile["id"]))
+    except Exception:
+        return None  # 지난 이야기를 못 읽어도 새 대화는 시작할 수 있어야 합니다.
+    return None if hello.fallback else (hello, memory_id)
+
+
 def start(profile, character_id, topic_key, recent=None):
     character = next((c for c in friends(profile) if c["id"] == character_id), None)
     if not character:
@@ -158,15 +201,20 @@ def start(profile, character_id, topic_key, recent=None):
         title, prompt = goal["topic"], ""
     if recent is None:
         recent = []
-    row, clip = first_question(character_id, level, goal, topic_key, recent)
-    line, meaning, *hints = row
-    try:
-        audio = base64.b64encode((config.BASE_DIR / "static" / clip).read_bytes()).decode("ascii")
-    except OSError:
-        audio = ""  # The device can still read the line aloud.
+    known = None if goal or prompt else ask_about_last_time(profile, character, level, recent)
+    if known:
+        hello, followup_id = known
+        line, meaning, hints, mood = hello.text, hello.meaning_ko, list(hello.hints), hello.mood
+        audio = opening_audio(character, line, mood=mood, style=hello.voice_style)
+    else:
+        row, clip = first_question(character_id, level, goal, topic_key, recent)
+        line, meaning, *hints = row
+        followup_id, mood = None, ""
+        audio = opening_audio(character, line, clip)
     return dict(friend=card(character), title=title, done=False, goal=goal, prompt=prompt,
                 messages=[{"role": "assistant", "content": line}], sid=None, voice_turns=0,
-                level=level, meaning=meaning, hints=hints, audio=audio, voice_missing=not audio)
+                level=level, meaning=meaning, hints=hints, audio=audio, voice_missing=not audio,
+                mood=mood, followup_id=followup_id)
 
 
 def visible(session):
@@ -243,6 +291,11 @@ def respond(profile, session, event):
         store.add_exchange(sid, text, answer.text, greeting)
     except Exception:
         raise TryAgain("대화를 저장하지 못했어요. 연결을 확인하고 다시 보내 주세요.") from None
+    if followup_id := session.pop("followup_id", None):
+        try:
+            store.mark_opener_used(followup_id)  # 대답을 들은 뒤에만 물어본 것으로 칩니다.
+        except Exception:
+            pass
     messages.append(history[-1])
     session["voice_turns"] += int(voice)
     _say(session, answer, character, text)
